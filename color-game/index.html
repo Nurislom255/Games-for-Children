@@ -45,7 +45,10 @@ svg{display:block}
 @keyframes hint{50%{transform:scale(1.3);box-shadow:0 0 0 8px #fff,0 0 0 13px #22c55e}}
 #bsize{display:none}
 #play.free #bsize{display:grid}
-#play.free #example{display:none}
+#play.free #example,#play.free #bex{display:none}
+#play.noex #example{display:none}
+#bex .slash{display:none}
+#play.noex #bex .slash{display:inline}
 #cv{display:block;width:100%;height:100%;border-radius:24px;touch-action:none;cursor:crosshair}
 .thumb[data-free]{box-shadow:0 8px 0 rgba(0,0,0,.18),0 0 0 6px #22c55e}
 .thumb img{width:100%;height:100%;border-radius:20px;display:block}
@@ -63,11 +66,14 @@ svg{display:block}
 #next svg{width:64px;height:64px}
 @keyframes pulse{50%{transform:scale(1.12)}}
 
+@media (orientation:landscape) and (max-height:520px){#tools{gap:8px}.tb{width:56px;height:56px;border-radius:18px}.tb svg{width:32px;height:32px}}
 /* portrait: palette under the picture */
 @media (orientation:portrait){
   #play{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
   #tools{flex-direction:row;justify-content:space-between}
-  #example{width:110px;order:0}
+  #example{width:96px;order:0}
+  .tb{width:62px;height:62px}
+  .tb svg{width:36px;height:36px}
   #paper{width:min(100%,calc(100dvh - 370px))}
   #palette{grid-template-columns:repeat(5,auto);justify-content:center;gap:10px}
   .pc{width:min(16vw,88px);height:min(16vw,88px)}
@@ -101,6 +107,7 @@ svg{display:block}
   <div id="tools">
     <button class="tb" id="bhome" aria-label="All pictures"><svg viewBox="0 0 24 24" fill="#f97316"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg></button>
     <button id="example" aria-label="Example picture"></button>
+    <button class="tb" id="bex" aria-label="Show or hide the example"><svg viewBox="0 0 24 24"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="#fff" stroke="#22c55e" stroke-width="2"/><circle cx="12" cy="12" r="3.6" fill="#22c55e"/><path class="slash" d="M3 3l18 18" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/></svg></button>
     <button class="tb" id="bsize" aria-label="Brush size"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke="#2b2233" stroke-width="1.5"/></svg></button>
     <button class="tb" id="bundo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="#3b82f6"><path d="M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A7.9 7.9 0 0 1 20.1 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z"/></svg></button>
     <button class="tb" id="bclear" aria-label="Start this picture again"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1.5 12h-11z" fill="#a855f7"/><path d="M8 9c0-3 1.5-5 4-5s4 2 4 5" fill="none" stroke="#a855f7" stroke-width="2.4"/><circle cx="9" cy="2.8" r="1.6" fill="#60a5fa"/><circle cx="15.5" cy="2" r="1.2" fill="#60a5fa"/></svg></button>
@@ -465,7 +472,7 @@ let undo=[];
 
 function load(d){
   try{const ls=JSON.parse(localStorage.getItem('colorpic2')||'null');if(ls&&!d.fills)d=ls}catch(e){}
-  S.fills=d.fills||{};S.color=d.color|0;S.brush=d.brush|0;
+  S.fills=d.fills||{};S.color=d.color|0;S.noex=!!d.noex;S.brush=d.brush|0;
   S.lang=d.lang!=null?d.lang:(/^ru/i.test(navigator.language)?1:/^uz/i.test(navigator.language)?2:0);
   S.pic=d.pic??null;
 }
@@ -532,7 +539,7 @@ function showPic(i,speak){
   S.pic=i;undo=[];save();
   const p=PICS[i];
   $('home').classList.remove('on');$('play').classList.add('on');
-  $('play').classList.remove('free');
+  $('play').classList.remove('free');$('play').classList.toggle('noex',!!S.noex);
   $('paper').innerHTML=svgFor(p,S.fills[p.id],true);
   $('example').innerHTML=svgFor(p,tplFills(p),false,true);
   $('next').classList.toggle('on',isDone(p));
@@ -615,6 +622,7 @@ $('bclear').addEventListener('click',()=>{
   tone(900,0,.4,'sine',.2,200);
 });
 $('example').addEventListener('click',()=>{const e=$('example');e.classList.remove('look');void e.offsetWidth;e.classList.add('look');pop();say(PICS[S.pic].n[S.lang]||'')});
+$('bex').addEventListener('click',()=>{S.noex=!S.noex;save();$('play').classList.toggle('noex',S.noex);tone(S.noex?500:800,0,.15,'triangle',.25)});
 $('bhome').addEventListener('click',()=>{pop();showHome()});
 $('next').addEventListener('click',()=>{pop();showPic((S.pic+1)%PICS.length,true)});
 $('lang').addEventListener('click',()=>{
