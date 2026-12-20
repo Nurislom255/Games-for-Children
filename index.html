@@ -43,6 +43,61 @@ a span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)
 a:nth-child(odd) svg{animation:bob 2.4s ease-in-out infinite}
 a:nth-child(even) svg{animation:bob 2.4s ease-in-out .6s infinite}
 @media (prefers-reduced-motion:reduce){a svg{animation:none!important}}
+/* ---------- fair turns timer ---------- */
+#bar{position:relative;z-index:45}
+#turn{position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:66px!important;height:66px!important;border:4px solid #fff!important;background:#fff;touch-action:none;-webkit-touch-callout:none}
+#turn:active{transform:translateX(-50%) translateY(3px)!important}
+#turn svg{width:100%!important;height:100%!important;position:absolute;inset:0}
+#turn .av{position:relative;font-size:30px;line-height:1;pointer-events:none}
+#turn .off{position:relative;font-size:26px;opacity:.55;pointer-events:none}
+#turn .hold{position:absolute;left:-8px!important;top:-8px!important;inset:auto;width:calc(100% + 16px)!important;height:calc(100% + 16px)!important;pointer-events:none}
+#turn .hold circle{transition:none}
+#turn.warn{animation:tw 1.4s ease-in-out infinite}
+@keyframes tw{50%{transform:translateX(-50%) scale(1.1)}}
+#turn .pz{position:absolute;right:-6px;top:-6px;background:#555;color:#fff;border-radius:50%;width:22px;height:22px;font-size:12px;display:grid;place-items:center;pointer-events:none}
+.tt-layer{position:fixed;inset:0;z-index:50;display:none}
+#pass{z-index:40}
+.tt-layer.on{display:flex}
+#pass{flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:radial-gradient(circle at 50% 45%,#fff 0 18%,var(--pc) 70%);padding:20px;text-align:center}
+#pass .from{display:flex;align-items:center;gap:14px;font-size:clamp(44px,9vh,70px)}
+#pass .from .wave{display:inline-block;animation:wv 1s ease-in-out infinite;transform-origin:70% 80%}
+@keyframes wv{50%{transform:rotate(20deg)}}
+#pass .phone{display:inline-block;font-size:clamp(40px,8vh,64px);animation:ph 2s ease-in-out infinite}
+@keyframes ph{0%{transform:translateX(-40px) rotate(-10deg)}50%{transform:translateX(40px) translateY(-14px) rotate(10deg)}100%{transform:translateX(-40px) rotate(-10deg)}}
+#pass .me{width:min(56vw,46vh);aspect-ratio:1;border-radius:50%;border:10px solid #fff;background:var(--pc);box-shadow:0 12px 0 rgba(0,0,0,.18),0 0 0 0 rgba(255,255,255,.7);font-size:min(30vw,24vh);display:grid;place-items:center;cursor:pointer;padding:0;line-height:1;transition:opacity .4s,filter .4s;animation:bob 2s ease-in-out infinite}
+#pass .me.wait{opacity:.55;filter:saturate(.5)}
+#pass .me:not(.wait){animation:bob 2s ease-in-out infinite,glow 1.6s ease-out infinite}
+@keyframes glow{0%{box-shadow:0 12px 0 rgba(0,0,0,.18),0 0 0 0 rgba(255,255,255,.8)}100%{box-shadow:0 12px 0 rgba(0,0,0,.18),0 0 0 28px rgba(255,255,255,0)}}
+#pass .nm{font:800 clamp(30px,6vh,52px)/1.1 system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+#pass .hand{font-size:clamp(40px,7vh,60px);animation:tap 1.2s ease-in-out infinite;opacity:0;transition:opacity .4s}
+#pass .hand.on{opacity:1}
+@keyframes tap{50%{transform:translateY(-14px)}}
+#gate,#setup{align-items:center;justify-content:center;background:rgba(40,30,10,.55);padding:12px}
+.tt-card{background:#fffaf0;border-radius:24px;padding:18px;width:min(100%,520px);max-height:100%;overflow:auto;font:16px/1.35 system-ui,sans-serif;color:#222;box-shadow:0 10px 0 rgba(0,0,0,.2);user-select:text;-webkit-user-select:text}
+.tt-card h2{margin:0 0 10px;font-size:22px;display:flex;align-items:center;gap:8px}
+.tt-card h3{margin:16px 0 6px;font-size:15px;color:#6a5a3a;text-transform:uppercase;letter-spacing:.04em}
+.tt-card button{font:inherit;border:0;border-radius:14px;padding:10px 14px;background:#eee;cursor:pointer}
+.tt-card .big{background:#1b998b;color:#fff;font-weight:700;font-size:18px;width:100%;padding:14px;margin-top:8px}
+.tt-card .warnb{background:#ffe0de;color:#a52c29}
+.tt-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tt-kid{border:2px solid #eadfc8;border-radius:16px;padding:10px;margin-bottom:10px;background:#fff}
+.tt-kid input{font:inherit;font-size:18px;padding:8px 10px;border:2px solid #ddd;border-radius:10px;flex:1;min-width:0}
+.tt-pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tt-pick button{width:42px;height:42px;padding:0;font-size:24px;border-radius:50%;background:#f3eee2;border:3px solid transparent}
+.tt-pick button.on{border-color:#222;background:#fff}
+.tt-pick .col{border:3px solid #fff;box-shadow:0 0 0 1px #ccc}
+.tt-pick .col.on{box-shadow:0 0 0 3px #222}
+.tt-num{display:flex;align-items:center;gap:12px}
+.tt-num b{font-size:28px;min-width:2.2em;text-align:center}
+.tt-num button{width:48px;height:48px;font-size:26px;font-weight:700;padding:0;border-radius:50%}
+.tt-seg button.on{background:#222;color:#fff}
+.tt-first button{font-size:26px;width:54px;height:54px;padding:0;border-radius:50%;border:4px solid transparent}
+.tt-first button.on{border-color:#222}
+.tt-today{display:flex;gap:14px;flex-wrap:wrap}
+.tt-today span{display:flex;align-items:center;gap:4px;font-size:18px}
+.tt-ans{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.tt-ans button{font-size:26px;font-weight:700;padding:16px}
+.tt-x{margin-left:auto;background:none!important;font-size:24px!important;padding:4px 8px!important}
 </style>
 </head>
 <body>
@@ -178,6 +233,142 @@ if(!canFS||window.matchMedia('(display-mode: standalone)').matches||navigator.st
 fsBtn.addEventListener('click',()=>{try{if(isFS())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de,{navigationUI:'hide'});r&&r.catch&&r.catch(()=>{})}}catch(e){}});
 const fsSync=()=>{de.classList.toggle('fs-on',!!isFS());fsBtn.setAttribute('aria-label',isFS()?'Exit full screen':'Full screen')};
 document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
+</script>
+<script>
+/* ---------- fair turns timer: lives in this shell, so it keeps counting while games change ---------- */
+(()=>{
+const KEY='fairTurns',AV=['🐱','🐶','🐰','🐻','🦊','🐸','🐵','🦁','🐯','🐼','🐨','🐧','🦄','🐥','🐢','🐠'],
+ COL=['#ff5e5b','#ff8c1a','#ffd23f','#6cc04a','#1b998b','#4cc9f0','#2f8cff','#8e6bb0','#ff7eb6'];
+const TX={
+ en:{title:'Fair turns',kids:'Children',name:'Name',add:'+ Add child',del:'Remove',min:'Minutes per turn',voice:'Voice',first:'Who goes first',start:'Start turns',save:'Save',stop:'Turn timer off',pause:'Pause',resume:'Resume',next:'Next child now',today:'Played today (minutes)',need:'Add at least 2 children with names.',gate:'For grown-ups. What is',
+  warn:n=>`${n}, one more minute!`,up:(a,b)=>`Time's up, ${a}! Thank you! Now it's ${b}'s turn. ${b}, tap your animal!`,again:b=>`${b}, tap your animal!`,hi:b=>`${b}, it's your turn! Have fun!`,who:n=>`${n} is playing!`,wait:'Wait a little!'},
+ ru:{title:'Честная очередь',kids:'Дети',name:'Имя',add:'+ Добавить ребёнка',del:'Убрать',min:'Минут на ход',voice:'Голос',first:'Кто первый',start:'Начать',save:'Сохранить',stop:'Выключить таймер',pause:'Пауза',resume:'Продолжить',next:'Следующий сейчас',today:'Сыграно сегодня (минут)',need:'Добавьте хотя бы 2 детей с именами.',gate:'Для взрослых. Сколько будет',
+  warn:n=>`${n}, осталась одна минутка!`,up:(a,b)=>`Время вышло, ${a}! Спасибо! Теперь очередь: ${b}! ${b}, нажми на свою зверюшку!`,again:b=>`${b}, нажми на свою зверюшку!`,hi:b=>`${b}, твоя очередь! Приятной игры!`,who:n=>`Сейчас играет ${n}!`,wait:'Подожди немножко!'},
+ uz:{title:'Adolatli navbat',kids:'Bolalar',name:'Ism',add:'+ Bola qo‘shish',del:'O‘chirish',min:'Har navbat necha daqiqa',voice:'Ovoz',first:'Kim birinchi',start:'Boshlash',save:'Saqlash',stop:'Taymerni o‘chirish',pause:'To‘xtatish',resume:'Davom ettirish',next:'Hozir keyingi bola',today:'Bugun o‘ynadi (daqiqa)',need:'Kamida 2 bola ismini kiriting.',gate:'Kattalar uchun. Nechaga teng:',
+  warn:n=>`${n}, yana bir daqiqa qoldi!`,up:(a,b)=>`Vaqt tugadi, ${a}! Rahmat! Endi ${b}ning navbati! ${b}, o‘z hayvonchangni bos!`,again:b=>`${b}, o‘z hayvonchangni bos!`,hi:b=>`${b}, sening navbating! Maroqli o‘yin!`,who:n=>`Hozir ${n} o‘ynayapti!`,wait:'Biroz kut!'}
+};
+const today=()=>new Date().toLocaleDateString('en-CA');
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.kids))S={kids:[],min:10,lang:/^ru/i.test(navigator.language)?'ru':/^en/i.test(navigator.language)?'en':'uz',on:false,cur:0,end:0,left:null,phase:'play',warned:false,day:today(),used:{},last:-1};
+if(!TX[S.lang])S.lang='uz';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const T=()=>TX[S.lang],kid=i=>S.kids[i]||{name:'',av:'🙂',col:'#ccc',id:'x'};
+const nextOf=i=>(i+1)%S.kids.length;
+function rollDay(){if(S.day!==today()){S.day=today();S.used={}}}
+function addUsed(i,ms){rollDay();const id=kid(i).id;S.used[id]=(S.used[id]||0)+Math.max(0,Math.min(ms,S.min*60000))}
+const remaining=()=>S.left!=null?S.left:S.end-Date.now();
+
+/* voice: same rules as the games (Uzbek falls back to a Turkish voice) */
+let voices=[];const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};try{loadV();speechSynthesis.addEventListener('voiceschanged',loadV)}catch(e){}
+const voiceFor=l=>{const v=voices.filter(x=>x.lang&&x.lang.toLowerCase().startsWith(l));return v.find(x=>/female|samantha|karen|tessa|google us|milena|alena|anna/i.test(x.name))||v[0]||null};
+const toTr=t=>t.replace(/[‘’'`ʻ]/g,'').replace(/sh/gi,m=>m[0]==='S'?'Ş':'ş').replace(/ch/gi,m=>m[0]==='C'?'Ç':'ç').replace(/j/g,'c').replace(/J/g,'C').replace(/q/g,'k').replace(/Q/g,'K').replace(/x/g,'h').replace(/X/g,'H');
+function say(text){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(text);let v=voiceFor(S.lang),lc=S.lang;
+ if(S.lang==='uz'&&!v){const t=voiceFor('tr');if(t){v=t;lc='tr';u.text=toTr(text)}}
+ if(v){u.voice=v;u.lang=v.lang}else u.lang=lc;u.rate=.85;u.pitch=1.15;setTimeout(()=>s.speak(u),60)}catch(e){}}
+function chime(up){try{const c=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());c.resume&&c.resume();const t=c.currentTime;(up?[523,659,784]:[784,659]).forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.18);g.gain.exponentialRampToValueAtTime(.22,t+i*.18+.03);g.gain.exponentialRampToValueAtTime(.0001,t+i*.18+.6);o.connect(g).connect(c.destination);o.start(t+i*.18);o.stop(t+i*.18+.65)})}catch(e){}}
+
+/* bar button: a pie that shrinks in the child's colour, with their animal on top */
+const bar=document.getElementById('bar'),btn=document.createElement('button');btn.id='turn';btn.setAttribute('aria-label','Turn timer');
+bar.appendChild(btn);
+const NS='http://www.w3.org/2000/svg';
+function drawBtn(){
+ const on=S.on&&S.kids.length>1,k=kid(S.cur);
+ if(!on){btn.style.background='#fff';btn.innerHTML='<span class="off">⏳</span>';btn.classList.remove('warn');return}
+ const f=Math.max(0,Math.min(1,remaining()/(S.min*60000))),a=f*2*Math.PI,x=50+46*Math.sin(a),y=50-46*Math.cos(a);
+ const wedge=f>=.999?`<circle cx="50" cy="50" r="46" fill="${k.col}"/>`:f<=0?'':`<path d="M50 50L50 4A46 46 0 ${a>Math.PI?1:0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z" fill="${k.col}"/>`;
+ btn.style.background='#f1ece0';
+ btn.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#f1ece0"/>${wedge}<circle cx="50" cy="50" r="27" fill="#fff"/></svg><span class="av"></span>${S.left!=null?'<span class="pz">❚❚</span>':''}`;
+ btn.querySelector('.av').textContent=k.av;
+ btn.classList.toggle('warn',S.left==null&&S.phase==='play'&&remaining()<=60000);
+}
+
+/* hold the button 2 seconds (with a filling ring), then answer a sum: grown-ups only */
+let holdT=null,holdStart=0,holdRaf=0,held=false;
+function ring(p){let r=btn.querySelector('.hold');if(!r){r=document.createElementNS(NS,'svg');r.setAttribute('class','hold');r.setAttribute('viewBox','0 0 100 100');r.innerHTML='<circle cx="50" cy="50" r="46" fill="none" stroke="#222" stroke-width="6" stroke-linecap="round" pathLength="100" transform="rotate(-90 50 50)"/>';btn.appendChild(r)}r.firstChild.setAttribute('stroke-dasharray',`${p*100} 100`)}
+function endHold(){clearTimeout(holdT);cancelAnimationFrame(holdRaf);holdT=null;const r=btn.querySelector('.hold');r&&r.remove()}
+btn.addEventListener('pointerdown',e=>{held=false;holdStart=performance.now();const step=()=>{ring(Math.min(1,(performance.now()-holdStart)/2000));holdRaf=requestAnimationFrame(step)};step();holdT=setTimeout(()=>{held=true;endHold();openGate()},2000)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,endHold));
+btn.addEventListener('contextmenu',e=>e.preventDefault());
+btn.addEventListener('click',()=>{if(held)return;if(S.on&&S.kids.length>1){if(S.left!=null)say(T().wait);else say(T().who(kid(S.cur).name))}});
+
+/* layers */
+function layer(id){const d=document.createElement('div');d.id=id;d.className='tt-layer';document.body.appendChild(d);return d}
+const gate=layer('gate'),setup=layer('setup'),pass=layer('pass');
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+
+function openGate(){
+ const a=3+Math.floor(Math.random()*7),b=11-a+Math.floor(Math.random()*6),ans=a+b,opts=new Set([ans]);
+ while(opts.size<4)opts.add(ans+[-3,-2,-1,1,2,3,10][Math.floor(Math.random()*7)]);
+ gate.innerHTML='';const c=el('div','tt-card'),h=el('h2');h.append(el('span',null,'🔒 '+T().gate+' '+a+' + '+b+' ?'));const x=el('button','tt-x','✕');x.onclick=()=>gate.classList.remove('on');h.append(x);c.append(h);
+ const g=el('div','tt-ans');[...opts].sort(()=>Math.random()-.5).forEach(n=>{const bt=el('button',null,String(n));bt.onclick=()=>{gate.classList.remove('on');if(n===ans)openSetup()};g.append(bt)});c.append(g);gate.append(c);gate.classList.add('on');
+}
+
+/* setup for the parent */
+let draft,firstPick;
+function openSetup(){rollDay();draft={kids:S.kids.map(k=>({...k})),min:S.min,lang:S.lang};if(draft.kids.length<2)while(draft.kids.length<2)draft.kids.push(newKid(draft.kids.length));firstPick=S.kids.length>1?nextOf(S.last>=0?S.last:S.kids.length-1):0;drawSetup();setup.classList.add('on')}
+function newKid(i){return{id:Math.random().toString(36).slice(2,8),name:'',av:AV[i%AV.length],col:COL[(i*3)%COL.length]}}
+function drawSetup(){
+ const t=TX[draft.lang];setup.innerHTML='';const c=el('div','tt-card'),h=el('h2');h.append(el('span',null,'⏳ '+t.title));const x=el('button','tt-x','✕');x.onclick=()=>setup.classList.remove('on');h.append(x);c.append(h);
+ // voice language first, so the rest of the page follows it
+ c.append(el('h3',null,t.voice));const seg=el('div','tt-row tt-seg');[['uz','O‘zbek'],['ru','Русский'],['en','English']].forEach(([l,n])=>{const b=el('button',draft.lang===l?'on':'',n);b.onclick=()=>{draft.lang=l;drawSetup()};seg.append(b)});c.append(seg);
+ c.append(el('h3',null,t.kids));
+ draft.kids.forEach((k,i)=>{const box=el('div','tt-kid'),r=el('div','tt-row'),inp=el('input');inp.placeholder=t.name;inp.value=k.name;inp.maxLength=20;inp.oninput=()=>{k.name=inp.value;drawFirst()};r.append(el('span',null,k.av),inp);
+  if(draft.kids.length>2){const d=el('button','warnb',t.del);d.onclick=()=>{draft.kids.splice(i,1);firstPick=0;drawSetup()};r.append(d)}box.append(r);
+  const pa=el('div','tt-pick');AV.forEach(a=>{const b=el('button',a===k.av?'on':'',a);b.onclick=()=>{k.av=a;drawSetup()};pa.append(b)});box.append(pa);
+  const pc=el('div','tt-pick');COL.forEach(cl=>{const b=el('button','col'+(cl===k.col?' on':''));b.style.background=cl;b.setAttribute('aria-label',cl);b.onclick=()=>{k.col=cl;drawSetup()};pc.append(b)});box.append(pc);c.append(box)});
+ if(draft.kids.length<6){const ad=el('button',null,t.add);ad.onclick=()=>{draft.kids.push(newKid(draft.kids.length));drawSetup()};c.append(ad)}
+ c.append(el('h3',null,t.min));const nm=el('div','tt-num'),mi=el('button',null,'−'),val=el('b',null,String(draft.min)),pl=el('button',null,'+');
+ const st=d=>{draft.min=Math.max(1,Math.min(60,draft.min+d));val.textContent=draft.min};mi.onclick=()=>st(draft.min>10?-5:-1);pl.onclick=()=>st(draft.min>=10?5:1);nm.append(mi,val,pl);c.append(nm);
+ // played today, so a grown-up can check it's fair
+ if(S.kids.length){c.append(el('h3',null,t.today));const td=el('div','tt-today');S.kids.forEach((k,i)=>{let ms=S.used[k.id]||0;if(S.on&&i===S.cur&&S.phase==='play')ms+=Math.max(0,S.min*60000-remaining());const s=el('span');s.append(el('span',null,k.av),el('b',null,String(Math.round(ms/60000))),el('span',null,k.name));td.append(s)});c.append(td)}
+ const fw=el('div');fw.id='ttFirst';c.append(fw);
+ const msg=el('p',null,'');msg.style.color='#a52c29';c.append(msg);
+ const ok=()=>{const ks=draft.kids.filter(k=>k.name.trim());if(ks.length<2){msg.textContent=t.need;return null}return ks};
+ const apply=ks=>{const curId=S.on?kid(S.cur).id:null;S.kids=ks.map(k=>({...k,name:k.name.trim()}));S.min=draft.min;S.lang=draft.lang;if(curId){const j=S.kids.findIndex(k=>k.id===curId);if(j<0){S.on=false}else S.cur=j}};
+ if(!S.on){const go=el('button','big',t.start);go.onclick=()=>{const ks=ok();if(!ks)return;const fid=draft.kids[firstPick]&&draft.kids[firstPick].id;apply(ks);let f=S.kids.findIndex(k=>k.id===fid);if(f<0)f=0;startTurn(f);setup.classList.remove('on')};c.append(go)}
+ else{
+  const sv=el('button','big',t.save);sv.onclick=()=>{const ks=ok();if(!ks)return;apply(ks);if(!S.on){S.phase='play';hidePass()}save();tick();setup.classList.remove('on')};c.append(sv);
+  const r=el('div','tt-row');r.style.marginTop='10px';
+  const pz=el('button',null,S.left!=null?t.resume:t.pause);pz.onclick=()=>{if(S.left!=null){S.end=Date.now()+S.left;S.left=null}else if(S.phase==='play')S.left=Math.max(0,remaining());save();tick();setup.classList.remove('on')};
+  const nx=el('button',null,t.next);nx.onclick=()=>{setup.classList.remove('on');timeUp(true)};
+  const of=el('button','warnb',t.stop);of.onclick=()=>{if(S.phase==='play')addUsed(S.cur,S.min*60000-remaining());S.last=S.cur;S.on=false;S.left=null;S.phase='play';save();hidePass();tick();setup.classList.remove('on')};
+  r.append(pz,nx,of);c.append(r)}
+ setup.append(c);drawFirst();
+}
+function drawFirst(){const w=document.getElementById('ttFirst');if(!w||S.on)return;w.innerHTML='';const t=TX[draft.lang];w.append(el('h3',null,t.first));const r=el('div','tt-row tt-first');
+ draft.kids.forEach((k,i)=>{if(!k.name.trim())return;const b=el('button',i===firstPick?'on':'',k.av);b.style.background=k.col;b.title=k.name;b.onclick=()=>{firstPick=i;drawFirst()};r.append(b)});w.append(r)}
+
+/* turns */
+function startTurn(i){S.on=true;S.cur=i;S.phase='play';S.left=null;S.warned=false;S.end=Date.now()+S.min*60000;rollDay();save();hidePass();tick()}
+function timeUp(early){
+ if(S.phase==='play')addUsed(S.cur,early?S.min*60000-remaining():S.min*60000);
+ S.last=S.cur;S.phase='pass';S.left=null;save();showPass(true);tick()}
+let passReady=0,passTimer=0;
+function showPass(speak){
+ const a=kid(S.cur),b=kid(nextOf(S.cur));pass.style.setProperty('--pc',b.col);pass.innerHTML='';
+ const from=el('div','from');const fa=el('span',null,a.av),wv=el('span','wave','👋'),ph=el('span','phone','📱');from.append(fa,wv,ph);pass.append(from);
+ const me=el('button','me wait',b.av);me.setAttribute('aria-label',b.name);pass.append(me);
+ pass.append(el('div','nm',b.name));const hd=el('div','hand','☝️');pass.append(hd);
+ // the big animal only works after a few seconds, so nobody taps through by accident
+ clearTimeout(passTimer);passReady=Date.now()+4000;passTimer=setTimeout(()=>{me.classList.remove('wait');hd.classList.add('on')},4000);
+ me.onclick=()=>{if(Date.now()<passReady){say(T().again(b.name));return}chime(true);say(T().hi(b.name));startTurn(nextOf(S.cur))};
+ pass.classList.add('on');
+ if(speak){pass.dataset.said=1;chime(false);setTimeout(()=>say(T().up(a.name,b.name)),700)}
+}
+function hidePass(){clearTimeout(passTimer);pass.classList.remove('on')}
+
+function tick(){
+ if(S.on&&S.kids.length<2)S.on=false;
+ if(S.on&&S.phase==='play'&&S.left==null){const r=remaining();
+  if(r<=0){timeUp(false);return}
+  if(r<=60000&&!S.warned&&S.min>=2){S.warned=true;save();chime(true);say(T().warn(kid(S.cur).name))}}
+ drawBtn()}
+setInterval(tick,1000);
+if(S.on&&S.phase==='pass')showPass(false);
+tick();
+// if the page was closed when time ran out, say it once the next tap wakes the voice up
+addEventListener('pointerdown',()=>{if(S.on&&S.phase==='pass'&&!pass.dataset.said){pass.dataset.said=1;say(T().up(kid(S.cur).name,kid(nextOf(S.cur)).name))}},{once:true,capture:true});
+})();
 </script>
 </body>
 </html>
