@@ -225,7 +225,7 @@ const CALL={
  cat:()=>{tone(650,.35,'triangle',.14,950);tone(950,.35,'triangle',.12,600,.3)}
 };
 let eng=null;
-function engine(on,sp=0){if(!ac)return;try{if(!eng){if(!on)return;const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';f.type='lowpass';f.frequency.value=420;g.gain.value=0;o.connect(f).connect(g).connect(ac.destination);o.start();eng={o,g}}const t=ac.currentTime;eng.g.gain.setTargetAtTime(on?.06:0,t,.08);eng.o.frequency.setTargetAtTime(50+sp*110,t,.1)}catch(e){}}
+function engine(on,sp=0){if(!ac)return;try{if(!eng){if(!on)return;const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';f.type='lowpass';f.frequency.value=420;g.gain.value=0;o.connect(f).connect(g).connect(ac.destination);o.start();eng={o,g}}const t=ac.currentTime,gv=on?.06:0,fv=Math.round(50+sp*110);if(eng.gv===gv&&Math.abs(eng.fv-fv)<4)return;eng.gv=gv;eng.fv=fv;eng.g.gain.cancelScheduledValues(t);eng.g.gain.setTargetAtTime(gv,t,.08);eng.o.frequency.cancelScheduledValues(t);eng.o.frequency.setTargetAtTime(fv,t,.1)}catch(e){}}
 
 /* ---------- voice: English, Russian, Uzbek (Turkish voice if there is no Uzbek one), off ---------- */
 const LANGS=[
@@ -258,8 +258,8 @@ $('#lang').addEventListener('click',()=>{audio();lang=(lang+1)%LANGS.length;try{
 /* ---------- stars row (pictures, no numbers) ---------- */
 function starIcon(on){return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z" fill="${on?'#ffd23f':'rgba(255,255,255,.6)'}" stroke="${on?'#e09200':'#fff'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`}
 let stars=0;
-function drawStars(pop){let h='';for(let i=0;i<10;i++)h+=starIcon(i<stars);const s=$('#stars');s.innerHTML=h;if(pop&&stars)s.children[stars-1].classList.add('pop')}
-function addStar(quiet){stars++;drawStars(true);tone(SCALE[(stars-1)%8],.15,'triangle',.15,0,.05);if(stars>=10){party(!quiet);setTimeout(()=>{stars=0;drawStars()},2600);return true}return false}
+function drawStars(pop){let h='';for(let i=0;i<10;i++)h+=starIcon(i<stars);const s=$('#stars');s.innerHTML=h;const c=s.children[Math.min(stars,10)-1];if(pop&&c)c.classList.add('pop')}
+function addStar(quiet){if(stars>=10)return false;stars++;drawStars(true);tone(SCALE[(stars-1)%8],.15,'triangle',.15,0,.05);if(stars>=10){party(!quiet);setTimeout(()=>{stars=0;drawStars()},2600);return true}return false}
 
 /* ---------- confetti ---------- */
 const fx=$('#fx'),cx=fx.getContext('2d');let bits=[];
@@ -475,15 +475,16 @@ const Race={
 const Steer={
  gen:0,
  start(){document.body.classList.add('steer');$('#stars').classList.add('on');this.build();speak('steer')},
- build(){this.gen++;stage.innerHTML='';noHint();this.items=[];this.steer=0;this.grab=false;this.idle=0;this.off=0;this.next=.6;this.nextA=2;this.nextB=0;this.n=0;
+ build(){this.gen++;stage.innerHTML='';noHint();this.items=[];this.steer=0;this.grab=false;this.idle=0;this.off=0;this.next=.6;this.nextA=2;this.nextB=0;this.n=0;this.nextC=3;
   this.road=sprite('',10);this.road.style.background='#5b6068';this.road.style.borderLeft=this.road.style.borderRight='8px solid #fff';
   this.road.innerHTML='<div class="lane"></div><div class="lane"></div>';
   this.car=sprite(`<div class="in">${carTop(mine)}</div>`,10);this.car.style.zIndex=4;
   this.wh=sprite(`<div class="in">${wheelBig(mine.c)}</div>`,10);this.wh.style.zIndex=6;this.wh.style.cursor='grab';
   this.layout()},
  layout(){const W=innerWidth,H=innerHeight;this.rw=Math.min(W*.78,560);this.rl=(W-this.rw)/2;
-  this.cw=Math.min(this.rw*.2,H*.11,96);this.ch=this.cw*176/108;this.ws=Math.min(W*.46,H*.3,250);
-  this.wx=W/2;this.wy=H-this.ws/2-10;this.cy=Math.min(H*.6,this.wy-this.ws/2-this.ch*.55);
+  this.cw=Math.min(this.rw*.2,H*.11,96);this.ch=this.cw*176/108;this.ws=Math.min(W*.74,H*.44,380);
+  // big wheel, low down like a real dashboard: its bottom edge hides below the screen
+  this.wx=W/2;this.wy=H-this.ws*.3;this.cy=Math.min(H*.55,this.wy-this.ws/2-this.ch*.6);
   size(this.road,this.rw,H);at(this.road,this.rl,0);this.road.querySelectorAll('.lane').forEach((l,i)=>l.style.left=(this.rw-16)*(i+1)/3+'px');
   size(this.car,this.cw,this.ch);size(this.wh,this.ws);this.side=this.rl;this.sp=H*.38;
   if(this.x==null)this.x=W/2;this.clampX();this.place()},
@@ -504,17 +505,24 @@ const Steer={
   this.off=(this.off+this.sp*dt)%88;this.road.querySelectorAll('.lane').forEach(l=>l.style.backgroundPosition=`0 ${this.off}px`);
   // stars in the road: every third one comes right where the car is
   if((this.next-=dt)<=0){this.next=rnd(.9,1.4);this.n++;const s=this.cw*.85,x=this.n%3===0?this.x:rnd(this.rl+s,this.rl+this.rw-s),el=sprite(`<div class="in twk">${STAR}</div>`,s);this.items.push({el,x,y:-s,s})}
+  // other cars: slower, and they always move out of his way with a friendly beep (no crashes)
+  if((this.nextC-=dt)<=0){this.nextC=rnd(3.5,5.5);const L=[0,1,2].map(i=>this.rl+this.rw*(i+.5)/3),cols=PAINT.filter(c=>c!==mine.c),el=sprite(`<div class="in">${carTop({c:cols[Math.random()*cols.length|0],w:Math.random()<.3?'big':'basic'})}</div>`,this.cw,this.ch);el.style.zIndex=3;
+   const x=L[Math.random()*3|0];this.items.push({el,car:1,x,tx:x,y:-this.ch,s:this.cw,h:this.ch})}
   // animals and bushes on the grass
   const sideOK=this.side>56;
   if(sideOK&&(this.nextA-=dt)<=0){this.nextA=rnd(2.6,3.8);const k=AN_KEYS[Math.random()*4|0],s=Math.min(this.side*.8,110),left=Math.random()<.5,el=sprite(`<div class="in">${ANIMALS[k]}</div>`,s);this.items.push({el,k,x:left?this.side/2:W-this.side/2,y:-s,s})}
   if(sideOK&&(this.nextB-=dt)<=0){this.nextB=rnd(.5,1);const s=Math.min(this.side*.5,60),c=COLS[Math.random()*7|0],el=sprite(`<svg viewBox="-20 -20 40 40"><circle r="16" fill="#5fae3a"/><circle cx="-8" cy="-4" r="11" fill="#6cc04a"/><circle cx="8" cy="-2" r="11" fill="#6cc04a"/><circle cx="2" cy="-8" r="4" fill="${c}"/></svg>`,s);el.style.zIndex=0;this.items.push({el,bush:1,x:Math.random()<.5?rnd(s/2,this.side-s/2):W-rnd(s/2,this.side-s/2),y:-s,s})}
-  for(const it of this.items){it.y+=this.sp*dt;at(it.el,it.x-it.s/2,it.y-it.s/2);
+  for(const it of this.items){
+   if(it.car){it.y+=this.sp*.45*dt;
+    if(!it.moved&&it.y>this.cy-this.ch*2.4&&it.y<this.cy+this.ch&&Math.abs(it.x-this.x)<this.cw*1.3){it.moved=true;const L=[0,1,2].map(i=>this.rl+this.rw*(i+.5)/3);it.tx=L.reduce((a,b)=>Math.abs(b-this.x)>Math.abs(a-this.x)?b:a);tone(660,.12,'square',.05);tone(660,.12,'square',.05,0,.16)}
+    it.x+=(it.tx-it.x)*Math.min(1,dt*5);at(it.el,it.x-it.s/2,it.y-it.h/2,` rotate(${((it.tx-it.x)*.08).toFixed(1)}deg)`);if(it.y>H+it.h)it.gone=true;continue}
+   it.y+=this.sp*dt;at(it.el,it.x-it.s/2,it.y-it.s/2);
    if(!it.k&&!it.bush&&!it.got&&Math.abs(it.y-this.cy)<this.ch*.55&&Math.abs(it.x-this.x)<this.cw*.75){it.got=true;burst(it.x,it.y);chime();it.el.remove();if(!addStar()&&Math.random()<.3)speak(Math.random()<.5?'yay':'good')}
    if(it.k&&!it.hi&&it.y>this.cy){it.hi=true;restart(it.el,'hop');CALL[it.k]()}
    if(it.y>H+it.s)it.gone=true}
   this.items=this.items.filter(i=>i.got||i.gone?(i.el.remove(),false):true);
   engine(true,.35+Math.abs(this.steer)/400);this.place();
-  if(this.idle>4&&!this.grab)hint(this.wx-this.ws*.38,this.wy-this.ws*.32,'rub');else if(this.idle<=4)noHint()},
+  if(this.idle>4&&!this.grab)hint(this.wx-this.ws*.3,this.wy-this.ws*.42,'rub');else if(this.idle<=4)noHint()},
  resize(){this.layout()},
  stop(){this.gen++;engine(false);document.body.classList.remove('steer');$('#stars').classList.remove('on')}
 };
@@ -536,7 +544,7 @@ addEventListener('pointercancel',e=>{if(cur&&cur.up)cur.up(e)});
 addEventListener('resize',()=>{sizeFx();if(cur&&cur.resize)cur.resize()});
 
 let last=performance.now();
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(cur)cur.tick(dt);if(bits.length||fx._dirty){drawFx(dt);fx._dirty=bits.length>0}requestAnimationFrame(loop)}
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;try{if(cur)cur.tick(dt)}catch(e){console.error(e)}try{if(bits.length||fx._dirty){drawFx(dt);fx._dirty=bits.length>0}}catch(e){bits=[]}}
 requestAnimationFrame(loop);
 }
 </script>
