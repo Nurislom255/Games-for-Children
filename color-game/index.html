@@ -43,6 +43,12 @@ svg{display:block}
 @keyframes flash{50%{opacity:.15}}
 .pc.hint{animation:hint .5s 4}
 @keyframes hint{50%{transform:scale(1.3);box-shadow:0 0 0 8px #fff,0 0 0 13px #22c55e}}
+#bsize{display:none}
+#play.free #bsize{display:grid}
+#play.free #example{display:none}
+#cv{display:block;width:100%;height:100%;border-radius:24px;touch-action:none;cursor:crosshair}
+.thumb[data-free]{box-shadow:0 8px 0 rgba(0,0,0,.18),0 0 0 6px #22c55e}
+.thumb img{width:100%;height:100%;border-radius:20px;display:block}
 #stage{position:relative;height:100%;display:grid;place-items:center}
 #paper{position:relative;background:var(--card);border-radius:32px;padding:10px;box-shadow:0 10px 0 rgba(0,0,0,.18);width:min(100%,calc(100dvh - 40px));aspect-ratio:1}
 #paper svg{width:100%;height:100%;border-radius:24px;overflow:hidden}
@@ -95,6 +101,7 @@ svg{display:block}
   <div id="tools">
     <button class="tb" id="bhome" aria-label="All pictures"><svg viewBox="0 0 24 24" fill="#f97316"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg></button>
     <button id="example" aria-label="Example picture"></button>
+    <button class="tb" id="bsize" aria-label="Brush size"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke="#2b2233" stroke-width="1.5"/></svg></button>
     <button class="tb" id="bundo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="#3b82f6"><path d="M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A7.9 7.9 0 0 1 20.1 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z"/></svg></button>
     <button class="tb" id="bclear" aria-label="Start this picture again"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1.5 12h-11z" fill="#a855f7"/><path d="M8 9c0-3 1.5-5 4-5s4 2 4 5" fill="none" stroke="#a855f7" stroke-width="2.4"/><circle cx="9" cy="2.8" r="1.6" fill="#60a5fa"/><circle cx="15.5" cy="2" r="1.2" fill="#60a5fa"/></svg></button>
   </div>
@@ -458,7 +465,7 @@ let undo=[];
 
 function load(d){
   try{const ls=JSON.parse(localStorage.getItem('colorpic2')||'null');if(ls&&!d.fills)d=ls}catch(e){}
-  S.fills=d.fills||{};S.color=d.color|0;
+  S.fills=d.fills||{};S.color=d.color|0;S.brush=d.brush|0;
   S.lang=d.lang!=null?d.lang:(/^ru/i.test(navigator.language)?1:/^uz/i.test(navigator.language)?2:0);
   S.pic=d.pic??null;
 }
@@ -518,13 +525,14 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function showHome(){
   S.pic=null;save();
   $('play').classList.remove('on');$('home').classList.add('on');
-  $('grid').innerHTML=PICS.map((p,i)=>`<button class="thumb" data-i="${i}" aria-label="${p.n[0].slice(0,-1)}">${svgFor(p,Object.keys(S.fills[p.id]||{}).length?S.fills[p.id]:tplFills(p))}${isDone(p)?'<svg class="star" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="#facc15" stroke="#2b2233" stroke-width="1.5" stroke-linejoin="round"/></svg>':''}</button>`).join('');
+  $('grid').innerHTML=freeTile()+PICS.map((p,i)=>`<button class="thumb" data-i="${i}" aria-label="${p.n[0].slice(0,-1)}">${svgFor(p,S.fills[p.id])}${isDone(p)?'<svg class="star" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="#facc15" stroke="#2b2233" stroke-width="1.5" stroke-linejoin="round"/></svg>':''}</button>`).join('');
   $('langtxt').textContent=LANGS[S.lang].k;
 }
 function showPic(i,speak){
   S.pic=i;undo=[];save();
   const p=PICS[i];
   $('home').classList.remove('on');$('play').classList.add('on');
+  $('play').classList.remove('free');
   $('paper').innerHTML=svgFor(p,S.fills[p.id],true);
   $('example').innerHTML=svgFor(p,tplFills(p),false,true);
   $('next').classList.toggle('on',isDone(p));
@@ -572,12 +580,12 @@ function hint(p,id){
   const r=document.querySelector('#expic [data-id="'+id+'"]');if(r){r.classList.remove('flash');void r.getBBox();r.classList.add('flash')}
 }
 // ---------- input ----------
-$('grid').addEventListener('click',e=>{const b=e.target.closest('.thumb');if(b){pop();showPic(+b.dataset.i,true)}});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.thumb');if(!b)return;pop();if(b.dataset.free!=null)showFree(true);else showPic(+b.dataset.i,true)});
 $('palette').addEventListener('click',e=>{
   const b=e.target.closest('.pc');if(!b)return;
   S.color=+b.dataset.c;save();drawPalette();
   const nb=$('palette').children[S.color];nb.classList.add('bounce');
-  blip(S.color);say(COLORS[S.color].n[S.lang]||'');
+  blip(S.color);say(COLORS[S.color].n[S.lang]||'');if(S.pic===FREE)drawSize();
 });
 $('paper').addEventListener('pointerdown',e=>{
   const r=e.target.closest('.r');if(!r)return;
@@ -593,6 +601,7 @@ $('paper').addEventListener('pointerdown',e=>{
   if(!was&&isDone(p))celebrate();
 });
 $('bundo').addEventListener('click',()=>{
+  if(S.pic===FREE){freeUndo();return}
   const p=PICS[S.pic],u=undo.pop();if(!u){pop();return}
   const f=S.fills[p.id]||{};
   if(u[0]==='*'){S.fills[p.id]=u[1]}else if(u[1])f[u[0]]=u[1];else delete f[u[0]];
@@ -600,6 +609,7 @@ $('bundo').addEventListener('click',()=>{
 });
 function showPicKeepUndo(){const u=undo;showPic(S.pic,false);undo=u}
 $('bclear').addEventListener('click',()=>{
+  if(S.pic===FREE){freeClear();return}
   const p=PICS[S.pic];undo.push(['*',{...(S.fills[p.id]||{})}]);
   S.fills[p.id]={};save();showPicKeepUndo();
   tone(900,0,.4,'sine',.2,200);
@@ -613,7 +623,45 @@ $('lang').addEventListener('click',()=>{
 });
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
-function start(d){load(d||{});if(S.pic!=null&&PICS[S.pic])showPic(S.pic,false);else showHome()}
+// ---------- free drawing ----------
+const FREE='free',CW=800,BR=[12,28,52],FKEY='colorpic2-free';
+let cv,cx,stroke=null,fundo=[];
+function freeSaved(){try{return localStorage.getItem(FKEY)}catch(e){return null}}
+function freeTile(){
+  const img=freeSaved();
+  return `<button class="thumb" data-free aria-label="Free drawing">${img?`<img src="${img.startsWith('data:image/png')?img:''}" alt="">`:`<svg viewBox="0 0 400 400"><rect width="400" height="400" fill="#fff"/><path d="M70 250C110 120 170 330 220 200S320 150 330 260" fill="none" stroke="#2b2233" stroke-width="14" stroke-linecap="round"/><g transform="rotate(40 270 140)"><rect x="250" y="40" width="40" height="150" rx="12" fill="#fff" stroke="#2b2233" stroke-width="8"/><path d="M250 190h40l-20 50z" fill="#fff" stroke="#2b2233" stroke-width="8" stroke-linejoin="round"/></g></svg>`}</button>`;
+}
+function showFree(speak){
+  S.pic=FREE;fundo=[];save();
+  $('home').classList.remove('on');$('play').classList.add('on','free');$('next').classList.remove('on');
+  $('paper').innerHTML=`<canvas id="cv" width="${CW}" height="${CW}" aria-label="Drawing paper"></canvas>`;
+  cv=$('cv');cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,CW,CW);
+  const img=freeSaved();if(img){const im=new Image();im.onload=()=>cx.drawImage(im,0,0,CW,CW);im.src=img}
+  drawPalette();drawSize();
+  if(speak)say(['Draw!','Рисуй!','Chiz!'][S.lang]||'');
+}
+function drawSize(){const d=$('bsize').firstElementChild;const r=[5,8,11][S.brush|0];d.setAttribute('r',r);d.setAttribute('fill',COLORS[S.color].c==='#ffffff'?'#e5e7eb':COLORS[S.color].c)}
+function freeSave(){try{localStorage.setItem(FKEY,cv.toDataURL('image/png'))}catch(e){}}
+function pt(e){const b=cv.getBoundingClientRect();return[(e.clientX-b.left)*CW/b.width,(e.clientY-b.top)*CW/b.height]}
+function seg(a,b){cx.strokeStyle=cx.fillStyle=COLORS[S.color].c;cx.lineWidth=BR[S.brush|0];cx.lineCap=cx.lineJoin='round';cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke()}
+$('paper').addEventListener('pointerdown',e=>{
+  if(S.pic!==FREE||e.target.id!=='cv'||stroke)return;
+  e.preventDefault();cv.setPointerCapture(e.pointerId);
+  fundo.push(cx.getImageData(0,0,CW,CW));if(fundo.length>12)fundo.shift();
+  const q=pt(e);stroke={id:e.pointerId,last:q};seg(q,q);
+  tone(NOTES[S.color]*2,0,.12,'sine',.12);
+});
+$('paper').addEventListener('pointermove',e=>{
+  if(!stroke||e.pointerId!==stroke.id)return;
+  for(const ev of (e.getCoalescedEvents?e.getCoalescedEvents():[e])){const q=pt(ev);seg(stroke.last,q);stroke.last=q}
+});
+const endStroke=e=>{if(stroke&&e.pointerId===stroke.id){stroke=null;freeSave()}};
+$('paper').addEventListener('pointerup',endStroke);$('paper').addEventListener('pointercancel',endStroke);
+function freeUndo(){const u=fundo.pop();if(!u){pop();return}cx.putImageData(u,0,0);freeSave();tone(500,0,.15,'sine',.2,350)}
+function freeClear(){fundo.push(cx.getImageData(0,0,CW,CW));cx.fillStyle='#fff';cx.fillRect(0,0,CW,CW);freeSave();tone(900,0,.4,'sine',.2,200)}
+$('bsize').addEventListener('click',()=>{S.brush=((S.brush|0)+1)%3;save();drawSize();tone([600,450,320][S.brush],0,.15,'triangle',.25)});
+
+function start(d){load(d||{});if(S.pic===FREE)showFree(false);else if(S.pic!=null&&PICS[S.pic])showPic(S.pic,false);else showHome()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
