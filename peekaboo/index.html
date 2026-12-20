@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Peekaboo cards</title>
-<meta name="claude:search" content="A tap-to-flip picture card game in English or Uzbek for small children who can't read yet. Nine big colourful cards in a 3 by 3 grid hide cartoon animals; tapping one flips it over, the animal wiggles, and a voice says its sound and name. There is no way to lose, and finding them all brings confetti and a fresh deal. Similar to a toddler flashcard or animal sounds board.">
+<meta name="claude:search" content="A find-the-pairs memory card game in English or Uzbek for small children who can't read yet. Twelve big cards hide six pairs of cartoon animals; the child turns two over, a voice names each animal, and a matching pair stays open with a chime and the animal's sound while two different animals flip back. Finding every pair brings confetti and a fresh deal. Similar to a toddler memory or concentration game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -23,7 +23,9 @@ button{font:inherit;cursor:pointer;border:0}
 #again svg{width:34px;height:34px}
 button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 main{display:grid;place-items:center;height:calc(100dvh - 92px);padding:0 14px 14px}
-#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.6vw,18px);width:min(100%,calc((100dvh - 130px)*.78),820px)}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.6vw,18px);width:min(100%,calc((100dvh - 130px)*1.02),1000px)}
+@media (max-aspect-ratio:1/1){#grid{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,calc((100dvh - 130px)*.58))}}
+.card.got .face{box-shadow:0 0 0 5px #fff,0 0 22px 6px #fff8}
 .card{aspect-ratio:4/5;perspective:900px;background:none;padding:0;border-radius:24px}
 .in{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
 .card.open .in{transform:rotateY(180deg)}
@@ -197,9 +199,11 @@ let ac,voice,L='en';try{L=localStorage.getItem('pk-lang')||'en'}catch(e){}
 const nm=a=>L==='uz'?a.un:a.n,sp=a=>L==='uz'?a.us:a.say;
 
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function deal(){S={cards:shuffle(A.map((_,i)=>i)).slice(0,9),open:[]};render();save()}
+// pairs game: 6 animals, each twice. "open" = matched cards, "pick" = cards turned over but not matched yet
+let pick=[],wait=0;
+function deal(){const six=shuffle(A.map((_,i)=>i)).slice(0,6);S={cards:shuffle(six.concat(six)),open:[]};pick=[];clearTimeout(wait);wait=0;render();save()}
 function render(){
- grid.innerHTML=S.cards.map((k,i)=>{const a=A[k];return `<button class="card${S.open.includes(i)?' open':''}" data-i="${i}" aria-label="${S.open.includes(i)?nm(a):'Hidden card'}" style="--c:${a.c}">
+ grid.innerHTML=S.cards.map((k,i)=>{const a=A[k];return `<button class="card${S.open.includes(i)?' open got':''}" data-i="${i}" aria-label="${S.open.includes(i)?nm(a):'Hidden card'}" style="--c:${a.c}">
   <div class="in"><div class="side back">${BACK}</div><div class="side face"><svg class="a" viewBox="0 0 200 200" aria-hidden="true">${a.svg}</svg><b>${nm(a)}</b></div></div></button>`}).join('');
  done.classList.remove('on');
 }
@@ -220,11 +224,22 @@ try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
 function wiggle(btn){btn.classList.remove('wig');void btn.offsetWidth;btn.classList.add('wig')}
 function confetti(){const cols=['#ff5e5b','#1b998b','#ffd23f','#6cc04a','#8e6bb0','#fff'];party.innerHTML=Array.from({length:70},()=>`<i class="cf" style="left:${Math.random()*100}%;background:${cols[Math.random()*6|0]};animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*.8}s"></i>`).join('');setTimeout(()=>party.innerHTML='',4500)}
 
+const cardEl=i=>grid.querySelector(`.card[data-i="${i}"]`);
+function ding(){const c=audio();if(!c)return;[784,1175].forEach((f,i)=>{const t=c.currentTime+i*.1,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.35)})}
+function closePick(){clearTimeout(wait);wait=0;pick.forEach(j=>{const c=cardEl(j);if(c){c.classList.remove('open');c.setAttribute('aria-label','Hidden card')}});pick=[]}
 grid.addEventListener('click',e=>{
  const b=e.target.closest('.card');if(!b)return;
  const i=+b.dataset.i,a=A[S.cards[i]];
- if(!S.open.includes(i)){S.open.push(i);b.classList.add('open');b.setAttribute('aria-label',a.n);pop();save();setTimeout(()=>wiggle(b),350);setTimeout(()=>say(sp(a)),250)}
- else{wiggle(b);say(sp(a))}
+ if(S.open.includes(i)){wiggle(b);say(sp(a));return}   // already matched: play its sound again
+ if(pick.includes(i))return;
+ if(pick.length===2)closePick();   // tapping a third card closes the two that didn't match straight away
+ pick.push(i);b.classList.add('open');b.setAttribute('aria-label',nm(a));pop();setTimeout(()=>wiggle(b),350);
+ if(pick.length===1){setTimeout(()=>say(nm(a)),250);return}
+ const [x,y]=pick;
+ if(S.cards[x]===S.cards[y]){   // a pair!
+  S.open.push(x,y);pick=[];save();
+  setTimeout(()=>{[x,y].forEach(j=>{const c=cardEl(j);c.classList.add('got');wiggle(c)});ding();say(sp(a))},450);
+ }else{setTimeout(()=>say(nm(a)),250);wait=setTimeout(closePick,1600)}
  if(S.open.length===S.cards.length&&!b.dataset.last){b.dataset.last=1;setTimeout(()=>{tune();confetti();say(L==='uz'?"Barakalla! Hammasini topding! Zo'r!":'Yay! You found them all! Great job!');setTimeout(()=>done.classList.add('on'),1600)},2600)}
 });
 const lb=document.getElementById('lang');
@@ -235,7 +250,7 @@ const again=()=>{audio();pop();party.innerHTML='';deal()};
 document.getElementById('again').addEventListener('click',again);
 document.getElementById('big').addEventListener('click',again);
 
-function start(d){if(d&&Array.isArray(d.cards)&&d.cards.length===9&&d.cards.every(k=>A[k])){S={cards:d.cards,open:(d.open||[]).filter(i=>i>=0&&i<9)};render();save()}else deal()}
+function start(d){if(d&&Array.isArray(d.cards)&&d.cards.length===12&&d.cards.every(k=>A[k])){S={cards:d.cards,open:(d.open||[]).filter(i=>i>=0&&i<12)};render();save()}else deal()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
