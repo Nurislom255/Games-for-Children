@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Color the picture</title>
+<script src="../voice.js"></script>
 <meta name="claude:search" content="A coloring game for small children who cannot read yet. The child taps a big paint blob to pick a color, hears its name spoken, then taps part of a picture (a cat, a house, a fish, a flower, a car, a butterfly) to fill it in with a splash sound. When every part is colored, confetti and a cheer celebrate. Like a digital coloring book with tap-to-fill.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
@@ -516,7 +517,7 @@ let voices=[];
 function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){}}
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
 function say(txt){
-  const L=LANGS[S.lang];if(!L.l||!window.speechSynthesis)return;
+  const L=LANGS[S.lang];if(!L.l||!txt)return;if(window.KidVoice){KidVoice.say(txt,L.l);return}if(!window.speechSynthesis)return;
   try{
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(txt);u.rate=.85;u.pitch=1.25;

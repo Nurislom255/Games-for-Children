@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Pop the bubbles</title>
+<script src="../voice.js"></script>
 <meta name="claude:search" content="A gentle bubble-popping game for small children who cannot read yet. Smiling bubbles float up a sunny sky; tap one and it pops with a sound and a burst of stars. There is no losing, no timer and no text to read, and tapping empty sky makes a new bubble. Bright sky blue with clouds and green hills, like a toddler app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
@@ -75,6 +76,7 @@ function loadVoices(){ try{ voices = speechSynthesis.getVoices(); }catch(e){} }
 try{ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }catch(e){}
 function speak(key){
   const L = LANGS[lang], t = L[key]; if(!L.l || !t) return;
+  if(window.KidVoice){ KidVoice.say(t, L.l); return; }  /* recorded natural voice */
   try{ const s = speechSynthesis; s.cancel(); const u = new SpeechSynthesisUtterance(t);
     const pref = L.l.slice(0,2);
     const v = voices.find(v => v.lang.toLowerCase().startsWith(pref)) || (pref === 'uz' && voices.find(v => /^tr/i.test(v.lang)));

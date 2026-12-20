@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Chicken party</title>
+<script src="../voice.js"></script>
 <meta name="claude:search" content="A farmyard party of three tiny chicken games for small children who can't read yet. Catch eggs a hen drops in a basket, tap fast to make a chicken win a race, and tap baby chicks peeking out of hay bales. Big pictures, friendly voice in English, Russian or Uzbek, stars and confetti, and no way to lose.">
 <style>
 *{box-sizing:border-box}
@@ -203,6 +204,7 @@ const voiceFor=l=>{const v=voices.filter(x=>x.lang&&x.lang.toLowerCase().startsW
 const toTr=t=>t.replace(/[‘’'`ʻ]/g,'').replace(/sh/gi,m=>m[0]==='S'?'Ş':'ş').replace(/ch/gi,m=>m[0]==='C'?'Ç':'ç').replace(/j/g,'c').replace(/J/g,'C').replace(/q/g,'k').replace(/Q/g,'K').replace(/x/g,'h').replace(/X/g,'H');
 function speak(key){
  const L=LANGS[lang];if(!L.l||!L[key])return;
+ if(window.KidVoice){KidVoice.say(L[key],L.l);return} // recorded natural voice
  try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(L[key]);
   let v=voiceFor(L.l),lc=L.l;
   if(L.l==='uz'&&!v){const t=voiceFor('tr');if(t){v=t;lc='tr';u.text=toTr(L[key])}}

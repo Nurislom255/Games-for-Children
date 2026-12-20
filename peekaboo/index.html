@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Peekaboo cards</title>
+<script src="../voice.js"></script>
 <meta name="claude:search" content="A find-the-pairs memory card game in English or Uzbek for small children who can't read yet. Twelve big cards hide six pairs of cartoon animals; the child turns two over, a voice names each animal, and a matching pair stays open with a chime and the animal's sound while two different animals flip back. Finding every pair brings confetti and a fresh deal. Similar to a toddler memory or concentration game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
@@ -218,7 +219,7 @@ let vl='en-US';
 function pickVoice(){const all=speechSynthesis.getVoices();voice=null;vl='en-US';
  if(L==='uz'){voice=all.find(v=>/^uz/i.test(v.lang));if(voice)vl=voice.lang;else{voice=all.find(v=>/^tr/i.test(v.lang));vl=voice?voice.lang:'uz-UZ'}}
  else{const v=all.filter(v=>/^en/i.test(v.lang));voice=v.find(v=>/samantha|female|zira|google us|karen|moira/i.test(v.name))||v[0]}}
-function say(t){try{const s=window.speechSynthesis;if(!s)return;s.cancel();if(!voice)pickVoice();if(/^tr/i.test(vl))t=toTr(t);const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=vl;u.rate=.85;u.pitch=1.3;s.speak(u)}catch(e){}}
+function say(t){if(window.KidVoice){KidVoice.say(t,L);return}try{const s=window.speechSynthesis;if(!s)return;s.cancel();if(!voice)pickVoice();if(/^tr/i.test(vl))t=toTr(t);const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=vl;u.rate=.85;u.pitch=1.3;s.speak(u)}catch(e){}}
 try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
 
 function wiggle(btn){btn.classList.remove('wig');void btn.offsetWidth;btn.classList.add('wig')}

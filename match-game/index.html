@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Match the same</title>
+<script src="../voice.js"></script>
 <meta name="claude:search" content="A wordless drag-and-drop shape matching game for young children. Big, smiling coloured shapes such as a red star or blue heart sit in the grass, and the child drags each one onto its matching dotted outline in the sky. Correct matches cheer with confetti and sound, wrong drops bounce gently back. A voice names each colour and shape in Uzbek, Russian or English. Similar to a toddler shape sorter puzzle.">
 <style>
 :root{color-scheme:light dark;--sky:light-dark(#8fd8ff,#1c2a5c);--sky2:light-dark(#c9eeff,#2b3d7a);--grass:light-dark(#7cd655,#2e7a3c);--grass2:light-dark(#62bf3e,#24632f);--cloud:light-dark(#ffffff,#3a4b88);--slot:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.08))}
@@ -106,7 +107,7 @@ const sWin=()=>[523,659,784,659,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.4,'t
 let voices=[];const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};
 try{loadV();speechSynthesis.onvoiceschanged=loadV}catch(e){}
 function say(txt){
-  const L=LANGS[st.lang];if(!txt||!L.l||!window.speechSynthesis)return;
+  const L=LANGS[st.lang];if(!txt||!L.l)return;if(window.KidVoice){KidVoice.say(txt,L.l);return}if(!window.speechSynthesis)return;
   try{
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(txt);u.rate=.85;u.pitch=1.25;

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Find the animal</title>
+<script src="../voice.js"></script>
 <meta name="claude:search" content="A listening game for small children who can't read yet. A friendly voice asks where an animal is, and the child taps the right picture among two or three big, colourful animal faces. It speaks English, Russian or Uzbek. Wrong taps get a gentle hint and a retry, right taps get a cheer, the animal's sound and a star. A picture-matching, animal-names game for preschoolers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
@@ -160,6 +161,7 @@ const voiceFor=l=>{const v=voices.filter(x=>x.lang&&x.lang.toLowerCase().startsW
 const toTr=t=>t.replace(/[‘’'`ʻ]/g,'').replace(/sh/gi,m=>m[0]==='S'?'Ş':'ş').replace(/ch/gi,m=>m[0]==='C'?'Ç':'ç').replace(/j/g,'c').replace(/J/g,'C').replace(/q/g,'k').replace(/Q/g,'K').replace(/x/g,'h').replace(/X/g,'H');
 const LC={en:'en-US',ru:'ru-RU',uz:'uz-UZ'};
 function say(text,then){
+ if(window.KidVoice){$('speak').classList.add('talk');KidVoice.say(text,S.lang,()=>{$('speak').classList.remove('talk');then&&then()});return} // recorded natural voice
  if(!synth){then&&setTimeout(then,900);return}
  try{
   synth.cancel();

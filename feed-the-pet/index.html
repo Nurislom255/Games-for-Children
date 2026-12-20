@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Feed the pet</title>
+<script src="../voice.js"></script>
 <meta name="claude:search" content="A gentle picture-only game with an optional English, Russian or Uzbek voice for small children who cannot read yet. Tap or drag a food from the picnic blanket to a hungry cartoon cat, dog, bunny or bear, and it munches with a crunchy sound, smiles and fills a row of hearts. After five snacks the pet dances under confetti and a new animal arrives. There is no way to lose; a pointing hand shows what to do.">
 <style>
 :root{color-scheme:light}
@@ -126,7 +127,7 @@ let voices=[];
 function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){}}
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
 function say(txt){
- const L=LANGS[S.lang];if(!L.l||!txt||muted||!window.speechSynthesis)return;
+ const L=LANGS[S.lang];if(!L.l||!txt||muted)return;if(window.KidVoice){KidVoice.say(txt,L.l);return}if(!window.speechSynthesis)return;
  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.rate=.85;u.pitch=1.3;
   const pref=L.l.slice(0,2),v=voices.find(v=>v.lang.toLowerCase().startsWith(pref))||(pref==='uz'&&voices.find(v=>/^tr/i.test(v.lang)));
   if(v){u.voice=v;u.lang=v.lang}else u.lang=L.l;speechSynthesis.speak(u)}catch(e){}}
@@ -268,7 +269,7 @@ $('next').addEventListener('click',()=>{if(busy)return;au();pop();nextPet()});
 const sayHungry=()=>{const L=T();if(L.pet)setTimeout(()=>say(L.hungry(L.pet[PETS[S.ai].k])),450)};
 const drawLang=()=>{$('lang').textContent=LANGS[S.lang].k};
 $('lang').addEventListener('click',()=>{S.lang=(S.lang+1)%LANGS.length;drawLang();save();try{localStorage.setItem('feedpet-lang',S.lang)}catch(e){}au();pop();sayHungry()});
-$('snd').addEventListener('click',()=>{muted=!muted;if(muted)try{speechSynthesis.cancel()}catch(e){}$('snd').classList.toggle('off',muted);if(!muted){au();pop()}});
+$('snd').addEventListener('click',()=>{muted=!muted;if(muted)try{window.KidVoice&&KidVoice.stop();speechSynthesis.cancel()}catch(e){}$('snd').classList.toggle('off',muted);if(!muted){au();pop()}});
 
 // ---------- helper hand: shows what to do when idle ----------
 const hand=$('hand');let hAnim;

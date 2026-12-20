@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kids games</title>
+<script src="voice.js"></script>
 <meta name="theme-color" content="#ffd23f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -241,11 +242,11 @@ const KEY='fairTurns',AV=['🐱','🐶','🐰','🐻','🦊','🐸','🐵','🦁
  COL=['#ff5e5b','#ff8c1a','#ffd23f','#6cc04a','#1b998b','#4cc9f0','#2f8cff','#8e6bb0','#ff7eb6'];
 const TX={
  en:{title:'Fair turns',kids:'Children',name:'Name',add:'+ Add child',del:'Remove',min:'Minutes per turn',voice:'Voice',first:'Who goes first',start:'Start turns',save:'Save',stop:'Turn timer off',pause:'Pause',resume:'Resume',next:'Next child now',today:'Played today (minutes)',need:'Add at least 2 children with names.',gate:'For grown-ups. What is',
-  warn:n=>`${n}, one more minute!`,up:(a,b)=>`Time's up, ${a}! Thank you! Now it's ${b}'s turn. ${b}, tap your animal!`,again:b=>`${b}, tap your animal!`,hi:b=>`${b}, it's your turn! Have fun!`,who:n=>`${n} is playing!`,wait:'Wait a little!'},
+  warn:n=>[{name:n},'One more minute!'],up:(a,b)=>[{name:a},"Time's up! Thank you!",{name:b},"Now it's your turn! Tap your animal!"],again:b=>[{name:b},'Tap your animal!'],hi:b=>[{name:b},"It's your turn! Have fun!"],who:n=>[{name:n},"It's your turn now!"],wait:'Wait a little!'},
  ru:{title:'Честная очередь',kids:'Дети',name:'Имя',add:'+ Добавить ребёнка',del:'Убрать',min:'Минут на ход',voice:'Голос',first:'Кто первый',start:'Начать',save:'Сохранить',stop:'Выключить таймер',pause:'Пауза',resume:'Продолжить',next:'Следующий сейчас',today:'Сыграно сегодня (минут)',need:'Добавьте хотя бы 2 детей с именами.',gate:'Для взрослых. Сколько будет',
-  warn:n=>`${n}, осталась одна минутка!`,up:(a,b)=>`Время вышло, ${a}! Спасибо! Теперь очередь: ${b}! ${b}, нажми на свою зверюшку!`,again:b=>`${b}, нажми на свою зверюшку!`,hi:b=>`${b}, твоя очередь! Приятной игры!`,who:n=>`Сейчас играет ${n}!`,wait:'Подожди немножко!'},
+  warn:n=>[{name:n},'Осталась одна минутка!'],up:(a,b)=>[{name:a},'Время вышло! Спасибо!',{name:b},'Теперь твоя очередь! Нажми на свою зверюшку!'],again:b=>[{name:b},'Нажми на свою зверюшку!'],hi:b=>[{name:b},'Твоя очередь! Приятной игры!'],who:n=>[{name:n},'Сейчас твоя очередь!'],wait:'Подожди немножко!'},
  uz:{title:'Adolatli navbat',kids:'Bolalar',name:'Ism',add:'+ Bola qo‘shish',del:'O‘chirish',min:'Har navbat necha daqiqa',voice:'Ovoz',first:'Kim birinchi',start:'Boshlash',save:'Saqlash',stop:'Taymerni o‘chirish',pause:'To‘xtatish',resume:'Davom ettirish',next:'Hozir keyingi bola',today:'Bugun o‘ynadi (daqiqa)',need:'Kamida 2 bola ismini kiriting.',gate:'Kattalar uchun. Nechaga teng:',
-  warn:n=>`${n}, yana bir daqiqa qoldi!`,up:(a,b)=>`Vaqt tugadi, ${a}! Rahmat! Endi ${b}ning navbati! ${b}, o‘z hayvonchangni bos!`,again:b=>`${b}, o‘z hayvonchangni bos!`,hi:b=>`${b}, sening navbating! Maroqli o‘yin!`,who:n=>`Hozir ${n} o‘ynayapti!`,wait:'Biroz kut!'}
+  warn:n=>[{name:n},'Yana bir daqiqa qoldi!'],up:(a,b)=>[{name:a},'Vaqt tugadi! Rahmat!',{name:b},'Endi sening navbating! O‘z hayvonchangni bos!'],again:b=>[{name:b},'O‘z hayvonchangni bos!'],hi:b=>[{name:b},'Sening navbating! Maroqli o‘yin!'],who:n=>[{name:n},'Hozir sening navbating!'],wait:'Biroz kut!'}
 };
 const today=()=>new Date().toLocaleDateString('en-CA');
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -262,7 +263,8 @@ const remaining=()=>S.left!=null?S.left:S.end-Date.now();
 let voices=[];const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};try{loadV();speechSynthesis.addEventListener('voiceschanged',loadV)}catch(e){}
 const voiceFor=l=>{const v=voices.filter(x=>x.lang&&x.lang.toLowerCase().startsWith(l));return v.find(x=>/female|samantha|karen|tessa|google us|milena|alena|anna/i.test(x.name))||v[0]||null};
 const toTr=t=>t.replace(/[‘’'`ʻ]/g,'').replace(/sh/gi,m=>m[0]==='S'?'Ş':'ş').replace(/ch/gi,m=>m[0]==='C'?'Ç':'ç').replace(/j/g,'c').replace(/J/g,'C').replace(/q/g,'k').replace(/Q/g,'K').replace(/x/g,'h').replace(/X/g,'H');
-function say(text){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(text);let v=voiceFor(S.lang),lc=S.lang;
+/* recorded natural voice for the sentences, the device's voice only for the typed names */
+function say(text){if(window.KidVoice){KidVoice.say(text,S.lang);return}text=[].concat(text).map(p=>p&&p.name||p).join(' ');try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(text);let v=voiceFor(S.lang),lc=S.lang;
  if(S.lang==='uz'&&!v){const t=voiceFor('tr');if(t){v=t;lc='tr';u.text=toTr(text)}}
  if(v){u.voice=v;u.lang=v.lang}else u.lang=lc;u.rate=.85;u.pitch=1.15;setTimeout(()=>s.speak(u),60)}catch(e){}}
 function chime(up){try{const c=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());c.resume&&c.resume();const t=c.currentTime;(up?[523,659,784]:[784,659]).forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.18);g.gain.exponentialRampToValueAtTime(.22,t+i*.18+.03);g.gain.exponentialRampToValueAtTime(.0001,t+i*.18+.6);o.connect(g).connect(c.destination);o.start(t+i*.18);o.stop(t+i*.18+.65)})}catch(e){}}

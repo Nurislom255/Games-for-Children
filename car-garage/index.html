@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Car garage</title>
+<script src="../voice.js"></script>
 <meta name="claude:search" content="A toy car garage with three tiny car games for small children who can't read yet. Drag a car along a winding road to collect stars and beep at animals, turn a big steering wheel to drive down a road, scrub a muddy car clean and build your own car with colors and wheels, and tap fast to win a race and a golden trophy. Big pictures, friendly voice in English, Russian or Uzbek, and no way to lose.">
 <style>
 *{box-sizing:border-box}
@@ -243,6 +244,7 @@ const voiceFor=l=>{const v=voices.filter(x=>x.lang&&x.lang.toLowerCase().startsW
 const toTr=t=>t.replace(/[‘’'`ʻ]/g,'').replace(/sh/gi,m=>m[0]==='S'?'Ş':'ş').replace(/ch/gi,m=>m[0]==='C'?'Ç':'ç').replace(/j/g,'c').replace(/J/g,'C').replace(/q/g,'k').replace(/Q/g,'K').replace(/x/g,'h').replace(/X/g,'H');
 function say(text){
  const L=LANGS[lang];if(!L.l||!text)return;
+ if(window.KidVoice){KidVoice.say(text,L.l);return} // recorded natural voice
  try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(text);
   let v=voiceFor(L.l),lc=L.l;
   if(L.l==='uz'&&!v){const t=voiceFor('tr');if(t){v=t;lc='tr';u.text=toTr(text)}}
