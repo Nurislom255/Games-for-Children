@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Color the picture</title>
+<meta name="claude:search" content="A coloring game for small children who cannot read yet. The child taps a big paint blob to pick a color, hears its name spoken, then taps part of a picture (a cat, a house, a fish, a flower, a car, a butterfly) to fill it in with a splash sound. When every part is colored, confetti and a cheer celebrate. Like a digital coloring book with tap-to-fill.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#2a1f5c);--bg2:light-dark(#ffb627,#1d1545);--card:#fff;--ink:#2b2233;--btn:light-dark(#fff,#3b2f7a);--btnink:light-dark(#2b2233,#fff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overscroll-behavior:none;background:radial-gradient(circle at 30% 20%,var(--bg),var(--bg2));color:var(--ink);font:16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
+button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #1d4ed8;outline-offset:3px}
+svg{display:block}
+.view{position:fixed;inset:0;display:none;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.view.on{display:grid}
+
+/* home: picture chooser */
+#home{grid-template-rows:auto 1fr;gap:10px}
+#home header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#home h1{margin:0;font-size:clamp(28px,6vw,48px);line-height:1.05;font-weight:800;color:light-dark(#2b2233,#fff)}
+#home h1 span{display:inline-block}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(40vw,170px),1fr));gap:clamp(10px,2.5vw,22px);align-content:start;justify-content:center;overflow:auto;padding:16px 10px 24px;min-height:0;-webkit-overflow-scrolling:touch}
+.thumb{position:relative;touch-action:pan-y;background:var(--card);border-radius:28px;padding:8px;box-shadow:0 8px 0 rgba(0,0,0,.18);transition:transform .15s;aspect-ratio:1;justify-self:center;width:100%}
+.thumb:active{transform:scale(.94)}
+.thumb svg{width:100%;height:100%;border-radius:20px}
+.thumb .star{position:absolute;right:-8px;top:-10px;width:56px;height:56px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.2))}
+
+/* play */
+#play{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);gap:12px;align-items:center}
+#tools{display:flex;flex-direction:column;gap:12px}
+.tb{width:72px;height:72px;border-radius:24px;background:var(--btn);color:var(--btnink);display:grid;place-items:center;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .12s}
+.tb:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.tb svg{width:42px;height:42px}
+#stage{position:relative;height:100%;display:grid;place-items:center}
+#paper{position:relative;background:var(--card);border-radius:32px;padding:10px;box-shadow:0 10px 0 rgba(0,0,0,.18);width:min(100%,calc(100dvh - 40px));aspect-ratio:1}
+#paper svg{width:100%;height:100%;border-radius:24px;overflow:hidden}
+.r{cursor:pointer;transition:fill .35s ease}
+.o{pointer-events:none}
+#palette{display:grid;grid-template-columns:repeat(2,auto);gap:12px;align-content:center}
+.pc{width:clamp(64px,10vh,92px);height:clamp(64px,10vh,92px);border-radius:50%;box-shadow:inset 0 -8px 0 rgba(0,0,0,.18),0 5px 0 rgba(0,0,0,.18);transition:transform .15s;position:relative}
+.pc.sel{transform:scale(1.18);box-shadow:inset 0 -8px 0 rgba(0,0,0,.18),0 0 0 6px #fff,0 0 0 10px #2b2233}
+.pc.sel::after{content:"";position:absolute;inset:30%;border-radius:50%;background:rgba(255,255,255,.55)}
+#next{position:absolute;right:4%;bottom:4%;width:110px;height:110px;border-radius:50%;background:#22c55e;display:none;place-items:center;box-shadow:0 8px 0 #15803d;animation:pulse 1s infinite}
+#next.on{display:grid}
+#next svg{width:64px;height:64px}
+@keyframes pulse{50%{transform:scale(1.12)}}
+
+/* portrait: palette under the picture */
+@media (orientation:portrait){
+  #play{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  #tools{flex-direction:row;justify-content:space-between}
+  #paper{width:min(100%,calc(100dvh - 330px))}
+  #palette{grid-template-columns:repeat(5,auto);justify-content:center;gap:10px}
+  .pc{width:min(16vw,88px);height:min(16vw,88px)}
+}
+
+#lang{height:56px;padding:0 16px;border-radius:18px;background:var(--btn);color:var(--btnink);font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+#lang svg{width:26px;height:26px}
+
+.spark{animation:spark .6s ease-out forwards;pointer-events:none}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.wiggle{animation:wiggle .9s ease-in-out 2}
+@keyframes wiggle{25%{transform:rotate(-3deg) scale(1.03)}75%{transform:rotate(3deg) scale(1.03)}}
+.bounce{animation:bounce .35s}
+@keyframes bounce{40%{transform:scale(1.35)}}
+.conf{position:fixed;top:-30px;width:16px;height:24px;border-radius:4px;pointer-events:none;z-index:9;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="home" class="view on" aria-label="Choose a picture">
+  <header>
+    <h1>Color the picture</h1>
+    <button id="lang" aria-label="Voice language"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg><b id="langtxt">EN</b></button>
+  </header>
+  <div id="grid"></div>
+</section>
+
+<section id="play" class="view" aria-label="Coloring">
+  <div id="tools">
+    <button class="tb" id="bhome" aria-label="All pictures"><svg viewBox="0 0 24 24" fill="#f97316"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg></button>
+    <button class="tb" id="bundo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="#3b82f6"><path d="M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A7.9 7.9 0 0 1 20.1 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z"/></svg></button>
+    <button class="tb" id="bclear" aria-label="Start this picture again"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1.5 12h-11z" fill="#a855f7"/><path d="M8 9c0-3 1.5-5 4-5s4 2 4 5" fill="none" stroke="#a855f7" stroke-width="2.4"/><circle cx="9" cy="2.8" r="1.6" fill="#60a5fa"/><circle cx="15.5" cy="2" r="1.2" fill="#60a5fa"/></svg></button>
+  </div>
+  <div id="stage">
+    <div id="paper"></div>
+    <button id="next" aria-label="Next picture"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 4l10 8-10 8z"/></svg></button>
+  </div>
+  <div id="palette"></div>
+</section>
+
+<script>
+{
+const ST='stroke="#2b2233" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"';
+const COLORS=[
+ {c:'#ef4444',n:['red','красный',"qizil"]},
+ {c:'#f97316',n:['orange','оранжевый',"to'q sariq"]},
+ {c:'#facc15',n:['yellow','жёлтый','sariq']},
+ {c:'#22c55e',n:['green','зелёный','yashil']},
+ {c:'#3b82f6',n:['blue','синий',"ko'k"]},
+ {c:'#a855f7',n:['purple','фиолетовый','binafsha']},
+ {c:'#f472b6',n:['pink','розовый','pushti']},
+ {c:'#92400e',n:['brown','коричневый','jigarrang']},
+ {c:'#1f2937',n:['black','чёрный','qora']},
+ {c:'#ffffff',n:['white','белый','oq']}
+];
+const LANGS=[{k:'EN',l:'en-US',yay:['Great job!','Beautiful!','You did it!']},{k:'RU',l:'ru-RU',yay:['Молодец!','Как красиво!','Ура!']},{k:'UZ',l:'uz-UZ',yay:['Barakalla!','Juda chiroyli!','Ofarin!']},{k:'—',l:null,yay:[]}];
+
+// Each picture: fillable regions (r) in drawing order, plus decoration drawn on top (o).
+const S4=ST.replace('6','4');
+function star(cx,cy,R,n=5,r=R*.45){let a=[];for(let i=0;i<n*2;i++){const t=Math.PI*i/n-Math.PI/2,d=i%2?r:R;a.push((cx+d*Math.cos(t)).toFixed(1)+','+(cy+d*Math.sin(t)).toFixed(1))}return a.join(' ')}
+const PICS=[
+ {id:'cat',n:['Cat!','Котик!','Mushuk!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="330"/>'],
+  ['floor','<rect x="-5" y="320" width="410" height="90"/>'],
+  ['ball','<circle cx="80" cy="335" r="40"/>'],
+  ['tail','<path d="M270 300C345 300 365 215 332 178C318 162 294 174 306 192C328 226 312 270 262 272Z"/>'],
+  ['body','<ellipse cx="200" cy="272" rx="92" ry="72"/>'],
+  ['earL','<polygon points="135,130 145,52 195,98"/>'],
+  ['earR','<polygon points="265,130 255,52 205,98"/>'],
+  ['head','<circle cx="200" cy="160" r="72"/>']],
+  o:'<circle cx="174" cy="150" r="9" fill="#2b2233"/><circle cx="226" cy="150" r="9" fill="#2b2233"/><circle cx="177" cy="147" r="3" fill="#fff"/><circle cx="229" cy="147" r="3" fill="#fff"/><path d="M190 172h20l-10 11z" fill="#f472b6" '+ST.replace('6','4')+'/><path d="M200 183q-8 14-20 8M200 183q8 14 20 8M150 172h-38M150 182l-34 8M250 172h38M250 182l34 8" fill="none" '+ST.replace('6','4')+'/><path d="M50 310q30 25 0 50M110 310q-30 25 0 50" fill="none" '+ST.replace('6','4')+'/>'},
+ {id:'house',n:['House!','Домик!','Uy!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="310"/>'],
+  ['sun','<circle cx="335" cy="65" r="40"/>'],
+  ['cloud','<path d="M45 105a25 25 0 0 1 20-42a32 32 0 0 1 60 0a25 25 0 0 1 18 42Z"/>'],
+  ['grass','<rect x="-5" y="300" width="410" height="110"/>'],
+  ['chim','<rect x="248" y="78" width="40" height="80"/>'],
+  ['roof','<polygon points="75,192 200,88 325,192"/>'],
+  ['wall','<rect x="100" y="190" width="200" height="145"/>'],
+  ['door','<rect x="178" y="248" width="48" height="87"/>'],
+  ['win1','<rect x="118" y="212" width="46" height="46"/>'],
+  ['win2','<rect x="238" y="212" width="46" height="46"/>']],
+  o:'<circle cx="216" cy="295" r="5" fill="#2b2233"/><path d="M141 212v46M118 235h46M261 212v46M238 235h46" '+ST.replace('6','4')+'/>'},
+ {id:'fish',n:['Fish!','Рыбка!','Baliq!'],r:[
+  ['water','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['sand','<path d="M-5 345Q100 318 200 345T405 338V405H-5Z"/>'],
+  ['weed','<path d="M30 352Q8 300 40 250Q72 300 62 352Z"/>'],
+  ['b1','<circle cx="105" cy="88" r="26"/>'],
+  ['b2','<circle cx="62" cy="40" r="19"/>'],
+  ['tail','<polygon points="280,200 365,135 365,265"/>'],
+  ['fin','<path d="M165 132Q200 62 255 138Z"/>'],
+  ['body','<ellipse cx="200" cy="200" rx="112" ry="76"/>'],
+  ['stripe','<path d="M188 127Q168 200 188 273H218Q198 200 218 127Z"/>']],
+  o:'<circle cx="130" cy="185" r="16" fill="#fff" '+ST.replace('6','4')+'/><circle cx="126" cy="185" r="7" fill="#2b2233"/><path d="M95 215q12 8 24 0" fill="none" '+ST.replace('6','4')+'/>'},
+ {id:'flower',n:['Flower!','Цветок!','Gul!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['stem','<rect x="186" y="170" width="28" height="140"/>'],
+  ['leafR','<path d="M212 268Q268 212 300 242Q268 292 212 285Z"/>'],
+  ['leafL','<path d="M188 246Q132 190 100 220Q132 270 188 263Z"/>'],
+  ['p1','<ellipse cx="200" cy="75" rx="36" ry="44"/>'],
+  ['p2','<ellipse cx="262" cy="120" rx="36" ry="44" transform="rotate(72 262 120)"/>'],
+  ['p3','<ellipse cx="238" cy="193" rx="36" ry="44" transform="rotate(144 238 193)"/>'],
+  ['p4','<ellipse cx="162" cy="193" rx="36" ry="44" transform="rotate(216 162 193)"/>'],
+  ['p5','<ellipse cx="138" cy="120" rx="36" ry="44" transform="rotate(288 138 120)"/>'],
+  ['mid','<circle cx="200" cy="140" r="38"/>'],
+  ['pot','<polygon points="128,300 272,300 252,392 148,392"/>']],
+  o:'<circle cx="188" cy="134" r="5" fill="#2b2233"/><circle cx="212" cy="134" r="5" fill="#2b2233"/><path d="M188 150q12 10 24 0" fill="none" '+ST.replace('6','4')+'/>'},
+ {id:'car',n:['Car!','Машина!','Mashina!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="305"/>'],
+  ['sun','<circle cx="65" cy="65" r="40"/>'],
+  ['road','<rect x="-5" y="300" width="410" height="110"/>'],
+  ['top','<path d="M118 200L150 138H262L298 200Z"/>'],
+  ['body','<rect x="55" y="195" width="295" height="82" rx="26"/>'],
+  ['w1','<polygon points="142,195 162,154 200,154 200,195"/>'],
+  ['w2','<polygon points="212,154 254,154 276,195 212,195"/>'],
+  ['light','<circle cx="330" cy="222" r="17"/>'],
+  ['wh1','<circle cx="122" cy="280" r="38"/>'],
+  ['wh2','<circle cx="285" cy="280" r="38"/>']],
+  o:'<circle cx="122" cy="280" r="12" fill="#fff" '+ST.replace('6','4')+'/><circle cx="285" cy="280" r="12" fill="#fff" '+ST.replace('6','4')+'/><path d="M20 370h50M120 370h50M220 370h50M320 370h50" stroke="#fff" stroke-width="8" stroke-linecap="round"/>'},
+ {id:'fly',n:['Butterfly!','Бабочка!','Kapalak!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['grass','<path d="M-5 355Q200 320 405 355V405H-5Z"/>'],
+  ['uwL','<path d="M195 190C130 50 30 65 55 160C68 205 150 212 195 202Z"/>'],
+  ['uwR','<path d="M205 190C270 50 370 65 345 160C332 205 250 212 205 202Z"/>'],
+  ['lwL','<path d="M195 212C140 220 72 262 104 315C136 345 185 282 195 232Z"/>'],
+  ['lwR','<path d="M205 212C260 220 328 262 296 315C264 345 215 282 205 232Z"/>'],
+  ['sL','<circle cx="108" cy="138" r="24"/>'],
+  ['sR','<circle cx="292" cy="138" r="24"/>'],
+  ['body','<ellipse cx="200" cy="218" rx="17" ry="74"/>'],
+  ['head','<circle cx="200" cy="140" r="22"/>']],
+  o:'<path d="M193 122Q178 82 160 76M207 122Q222 82 240 76" fill="none" '+ST.replace('6','4')+'/><circle cx="160" cy="76" r="7" fill="#2b2233"/><circle cx="240" cy="76" r="7" fill="#2b2233"/>'}
+ ,{id:'dog',n:['Puppy!','Собачка!',"Kuchukcha!"],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="305"/>'],
+  ['sun','<circle cx="340" cy="62" r="38"/>'],
+  ['grass','<rect x="-5" y="300" width="410" height="110"/>'],
+  ['tail','<path d="M298 250Q350 205 338 175Q318 176 318 205Q312 232 288 238Z"/>'],
+  ['body','<ellipse cx="215" cy="268" rx="98" ry="58"/>'],
+  ['head','<circle cx="140" cy="178" r="64"/>'],
+  ['earL','<path d="M90 130Q55 165 72 235Q100 232 110 172Z"/>'],
+  ['earR','<path d="M190 130Q225 165 208 235Q180 232 170 172Z"/>'],
+  ['spot','<circle cx="245" cy="255" r="26"/>']],
+  o:'<circle cx="122" cy="170" r="9" fill="#2b2233"/><circle cx="158" cy="170" r="9" fill="#2b2233"/><ellipse cx="140" cy="196" rx="13" ry="9" fill="#2b2233"/><path d="M140 205q-10 14-22 6M140 205q10 14 22 6" fill="none" '+S4+'/>'}
+ ,{id:'bird',n:['Bird!','Птичка!','Qushcha!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['sun','<circle cx="60" cy="60" r="36"/>'],
+  ['branch','<path d="M-5 298Q200 276 405 306V334Q200 302 -5 326Z"/>'],
+  ['tail','<polygon points="265,205 345,165 335,245"/>'],
+  ['body','<circle cx="200" cy="200" r="86"/>'],
+  ['belly','<ellipse cx="185" cy="238" rx="48" ry="38"/>'],
+  ['wing','<path d="M195 200Q245 165 290 205Q255 262 198 240Z"/>'],
+  ['beak','<polygon points="120,182 78,200 122,216"/>'],
+  ['crest','<path d="M180 118Q185 80 205 70Q200 95 215 116Z"/>']],
+  o:'<circle cx="152" cy="178" r="10" fill="#2b2233"/><circle cx="155" cy="175" r="3" fill="#fff"/><path d="M185 285v18M215 285v18" fill="none" '+S4+'/>'}
+ ,{id:'turtle',n:['Turtle!','Черепаха!','Toshbaqa!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="300"/>'],
+  ['grass','<rect x="-5" y="295" width="410" height="115"/>'],
+  ['head','<circle cx="322" cy="232" r="36"/>'],
+  ['leg1','<ellipse cx="140" cy="305" rx="30" ry="22"/>'],
+  ['leg2','<ellipse cx="262" cy="305" rx="30" ry="22"/>'],
+  ['shell','<path d="M90 285Q95 155 205 155Q315 155 318 285Z"/>'],
+  ['rim','<rect x="80" y="276" width="250" height="28" rx="14"/>'],
+  ['s1','<circle cx="205" cy="222" r="32"/>'],
+  ['s2','<circle cx="138" cy="250" r="22"/>'],
+  ['s3','<circle cx="272" cy="250" r="22"/>']],
+  o:'<circle cx="332" cy="224" r="7" fill="#2b2233"/><path d="M318 246q10 8 20 0" fill="none" '+S4+'/>'}
+ ,{id:'snail',n:['Snail!','Улитка!','Shilliqqurt!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="325"/>'],
+  ['ground','<rect x="-5" y="320" width="410" height="90"/>'],
+  ['neck','<path d="M295 300Q305 215 340 212Q372 214 366 252Q360 282 350 300Z"/>'],
+  ['body','<rect x="45" y="282" width="330" height="42" rx="21"/>'],
+  ['shell','<circle cx="180" cy="205" r="88"/>'],
+  ['ring','<circle cx="186" cy="210" r="50"/>'],
+  ['dot','<circle cx="190" cy="214" r="20"/>']],
+  o:'<path d="M332 214L322 172M354 216L370 176" fill="none" '+S4+'/><circle cx="322" cy="170" r="7" fill="#2b2233"/><circle cx="370" cy="174" r="7" fill="#2b2233"/><circle cx="350" cy="240" r="6" fill="#2b2233"/><path d="M342 262q10 8 18 0" fill="none" '+S4+'/>'}
+ ,{id:'pig',n:['Piggy!','Свинка!',"Cho'chqacha!"],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['earL','<polygon points="112,145 100,62 170,105"/>'],
+  ['earR','<polygon points="288,145 300,62 230,105"/>'],
+  ['head','<circle cx="200" cy="210" r="112"/>'],
+  ['snout','<ellipse cx="200" cy="238" rx="52" ry="36"/>'],
+  ['ch1','<circle cx="118" cy="245" r="22"/>'],
+  ['ch2','<circle cx="282" cy="245" r="22"/>']],
+  o:'<circle cx="160" cy="180" r="10" fill="#2b2233"/><circle cx="240" cy="180" r="10" fill="#2b2233"/><ellipse cx="184" cy="238" rx="7" ry="11" fill="#2b2233"/><ellipse cx="216" cy="238" rx="7" ry="11" fill="#2b2233"/><path d="M172 292q28 18 56 0" fill="none" '+S4+'/>'}
+ ,{id:'owl',n:['Owl!','Сова!','Boyqush!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['moon','<circle cx="338" cy="58" r="36"/>'],
+  ['tL','<polygon points="112,125 118,55 168,102"/>'],
+  ['tR','<polygon points="288,125 282,55 232,102"/>'],
+  ['body','<ellipse cx="200" cy="215" rx="108" ry="125"/>'],
+  ['belly','<ellipse cx="200" cy="268" rx="60" ry="62"/>'],
+  ['wL','<path d="M108 190Q82 262 128 322Q142 255 125 190Z"/>'],
+  ['wR','<path d="M292 190Q318 262 272 322Q258 255 275 190Z"/>'],
+  ['eL','<circle cx="160" cy="172" r="38"/>'],
+  ['eR','<circle cx="240" cy="172" r="38"/>'],
+  ['beak','<polygon points="186,200 214,200 200,228"/>'],
+  ['branch','<rect x="-5" y="330" width="410" height="30" rx="15"/>']],
+  o:'<circle cx="160" cy="172" r="13" fill="#2b2233"/><circle cx="240" cy="172" r="13" fill="#2b2233"/><circle cx="164" cy="168" r="4" fill="#fff"/><circle cx="244" cy="168" r="4" fill="#fff"/>'}
+ ,{id:'bug',n:['Ladybug!','Божья коровка!','Xonqizi!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['leaf','<path d="M25 335Q55 55 375 65Q345 365 25 335Z"/>'],
+  ['head','<circle cx="200" cy="110" r="46"/>'],
+  ['body','<circle cx="200" cy="228" r="108"/>'],
+  ['s1','<circle cx="152" cy="190" r="24"/>'],
+  ['s2','<circle cx="248" cy="190" r="24"/>'],
+  ['s3','<circle cx="142" cy="270" r="24"/>'],
+  ['s4','<circle cx="258" cy="270" r="24"/>']],
+  o:'<path d="M200 122V334" fill="none" '+S4+'/><circle cx="184" cy="96" r="7" fill="#fff"/><circle cx="216" cy="96" r="7" fill="#fff"/><path d="M182 70Q170 40 150 36M218 70Q230 40 250 36" fill="none" '+S4+'/>'}
+ ,{id:'frog',n:['Frog!','Лягушка!','Qurbaqa!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['pond','<ellipse cx="200" cy="370" rx="270" ry="85"/>'],
+  ['pad','<ellipse cx="200" cy="330" rx="145" ry="36"/>'],
+  ['body','<ellipse cx="200" cy="262" rx="108" ry="74"/>'],
+  ['belly','<ellipse cx="200" cy="285" rx="56" ry="40"/>'],
+  ['head','<ellipse cx="200" cy="200" rx="98" ry="60"/>'],
+  ['eL','<circle cx="140" cy="158" r="36"/>'],
+  ['eR','<circle cx="260" cy="158" r="36"/>']],
+  o:'<circle cx="140" cy="158" r="17" fill="#fff" '+S4+'/><circle cx="260" cy="158" r="17" fill="#fff" '+S4+'/><circle cx="140" cy="158" r="8" fill="#2b2233"/><circle cx="260" cy="158" r="8" fill="#2b2233"/><path d="M148 215Q200 250 252 215" fill="none" '+S4+'/>'}
+ ,{id:'ele',n:['Elephant!','Слон!','Fil!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="320"/>'],
+  ['grass','<rect x="-5" y="315" width="410" height="95"/>'],
+  ['leg1','<rect x="160" y="290" width="44" height="78" rx="12"/>'],
+  ['leg2','<rect x="270" y="290" width="44" height="78" rx="12"/>'],
+  ['body','<ellipse cx="240" cy="245" rx="122" ry="80"/>'],
+  ['head','<circle cx="130" cy="185" r="72"/>'],
+  ['trunk','<path d="M78 205Q55 285 82 335Q102 350 112 330Q92 285 112 228Z"/>'],
+  ['ear','<path d="M150 125Q235 112 230 195Q222 262 150 240Z"/>']],
+  o:'<circle cx="112" cy="168" r="9" fill="#2b2233"/><path d="M362 240q22 10 18 40" fill="none" '+S4+'/>'}
+ ,{id:'rocket',n:['Rocket!','Ракета!','Raketa!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['planet','<circle cx="330" cy="300" r="48"/>'],
+  ['flame','<path d="M168 318Q200 398 232 318Z"/>'],
+  ['finL','<polygon points="162,245 112,325 165,305"/>'],
+  ['finR','<polygon points="238,245 288,325 235,305"/>'],
+  ['body','<path d="M162 315V170Q162 92 200 48Q238 92 238 170V315Z"/>'],
+  ['nose','<path d="M172 112Q184 74 200 48Q216 74 228 112Z"/>'],
+  ['win','<circle cx="200" cy="180" r="28"/>']],
+  o:'<circle cx="70" cy="70" r="5" fill="#facc15"/><circle cx="110" cy="160" r="4" fill="#facc15"/><circle cx="60" cy="250" r="5" fill="#facc15"/><circle cx="320" cy="90" r="5" fill="#facc15"/><circle cx="290" cy="180" r="4" fill="#facc15"/><path d="M290 300q40-18 80 0" fill="none" '+S4+'/>'}
+ ,{id:'boat',n:['Boat!','Кораблик!','Kema!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="300"/>'],
+  ['sun','<circle cx="340" cy="60" r="36"/>'],
+  ['sea','<path d="M-5 300Q50 280 100 300T200 300T300 300T405 300V405H-5Z"/>'],
+  ['sailL','<polygon points="192,92 192,245 92,245"/>'],
+  ['sailR','<polygon points="208,110 208,245 305,245"/>'],
+  ['flag','<polygon points="200,46 248,62 200,78"/>'],
+  ['hull','<path d="M65 255H335L292 322H108Z"/>']],
+  o:'<path d="M200 46V255" fill="none" '+ST+'/><circle cx="140" cy="288" r="9" fill="#fff" '+S4+'/><circle cx="200" cy="288" r="9" fill="#fff" '+S4+'/><circle cx="260" cy="288" r="9" fill="#fff" '+S4+'/><path d="M40 360q20-12 40 0M250 370q20-12 40 0" fill="none" '+S4+'/>'}
+ ,{id:'train',n:['Train!','Поезд!','Poyezd!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="330"/>'],
+  ['smoke','<path d="M60 100a22 22 0 0 1 18-38a30 30 0 0 1 56 0a22 22 0 0 1 16 38Z"/>'],
+  ['ground','<rect x="-5" y="325" width="410" height="85"/>'],
+  ['chim','<rect x="85" y="130" width="42" height="64"/>'],
+  ['boiler','<rect x="58" y="190" width="172" height="92" rx="10"/>'],
+  ['cab','<rect x="222" y="130" width="122" height="152"/>'],
+  ['roof','<rect x="206" y="112" width="154" height="26" rx="8"/>'],
+  ['win','<rect x="248" y="158" width="70" height="56" rx="6"/>'],
+  ['front','<polygon points="58,250 26,305 58,305"/>'],
+  ['wh1','<circle cx="105" cy="296" r="32"/>'],
+  ['wh2','<circle cx="185" cy="296" r="32"/>'],
+  ['wh3','<circle cx="292" cy="294" r="38"/>']],
+  o:'<path d="M-5 340H405" '+S4+'/><circle cx="105" cy="296" r="8" fill="#2b2233"/><circle cx="185" cy="296" r="8" fill="#2b2233"/><circle cx="292" cy="294" r="9" fill="#2b2233"/>'}
+ ,{id:'plane',n:['Airplane!','Самолёт!',"Samolyot!"],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['c1','<path d="M40 95a22 22 0 0 1 18-38a30 30 0 0 1 56 0a22 22 0 0 1 16 38Z"/>'],
+  ['c2','<path d="M250 345a22 22 0 0 1 18-38a30 30 0 0 1 56 0a22 22 0 0 1 16 38Z"/>'],
+  ['wingT','<polygon points="178,195 242,195 212,120 168,120"/>'],
+  ['tail','<polygon points="72,180 48,108 115,180"/>'],
+  ['body','<path d="M58 202Q58 170 100 170H300Q350 170 362 202Q350 234 300 234H100Q58 234 58 202Z"/>'],
+  ['cock','<path d="M302 173Q345 173 358 200H302Z"/>'],
+  ['wingB','<polygon points="165,210 250,210 205,295 150,295"/>']],
+  o:'<circle cx="140" cy="194" r="10" fill="#fff" '+S4+'/><circle cx="180" cy="194" r="10" fill="#fff" '+S4+'/><circle cx="260" cy="194" r="10" fill="#fff" '+S4+'/>'}
+ ,{id:'balloons',n:['Balloons!','Шарики!',"Sharlar!"],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['hill','<path d="M-5 360Q200 320 405 360V405H-5Z"/>'],
+  ['b1','<ellipse cx="125" cy="135" rx="58" ry="68"/>'],
+  ['b2','<ellipse cx="275" cy="130" rx="58" ry="68"/>'],
+  ['b3','<ellipse cx="200" cy="200" rx="60" ry="70"/>']],
+  o:'<path d="M125 203Q160 280 200 345M275 198Q240 280 200 345M200 270V345" fill="none" '+S4+'/><path d="M100 110q8-20 22-24M250 105q8-20 22-24M175 175q8-20 22-24" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>'}
+ ,{id:'icecream',n:['Ice cream!','Мороженое!','Muzqaymoq!'],r:[
+  ['bg','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['cone','<polygon points="132,218 268,218 200,385"/>'],
+  ['top','<circle cx="200" cy="108" r="56"/>'],
+  ['cherry','<circle cx="206" cy="44" r="20"/>'],
+  ['scoop','<path d="M122 228Q105 160 168 150Q200 125 232 150Q295 160 278 228Z"/>']],
+  o:'<path d="M160 240l60 60M150 270l50 50M200 238l50 50M240 240l-80 80M250 262l-50 50" fill="none" '+S4+'/><path d="M206 25q8-16 22-18" fill="none" '+S4+'/>'}
+ ,{id:'apple',n:['Apple!','Яблоко!','Olma!'],r:[
+  ['bg','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['table','<rect x="-5" y="345" width="410" height="65"/>'],
+  ['leaf','<path d="M206 98Q240 40 292 60Q262 112 206 98Z"/>'],
+  ['apple','<path d="M200 120C140 80 58 110 64 210C70 312 140 372 200 346C260 372 330 312 336 210C342 110 260 80 200 120Z"/>']],
+  o:'<path d="M200 120Q196 85 186 64" fill="none" '+ST+'/><path d="M110 170q10-30 36-40" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>'}
+ ,{id:'cupcake',n:['Cupcake!','Кекс!','Keks!'],r:[
+  ['bg','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['plate','<ellipse cx="200" cy="368" rx="160" ry="24"/>'],
+  ['cup','<polygon points="108,232 292,232 266,370 134,370"/>'],
+  ['cream','<path d="M92 240Q82 186 130 180Q140 118 200 118Q260 118 270 180Q318 186 308 240Z"/>'],
+  ['cherry','<circle cx="200" cy="98" r="28"/>']],
+  o:'<path d="M150 240l8 128M200 240v128M250 240l-8 128" fill="none" '+S4+'/><path d="M140 200l10-8M190 160l12 4M250 200l-10-8M220 210l8 8M165 225l10 2M260 165l6 10" stroke="#2b2233" stroke-width="5" stroke-linecap="round"/>'}
+ ,{id:'tree',n:['Tree!','Дерево!',"Daraxt!"],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="320"/>'],
+  ['sun','<circle cx="345" cy="55" r="34"/>'],
+  ['grass','<rect x="-5" y="315" width="410" height="95"/>'],
+  ['trunk','<rect x="168" y="215" width="64" height="135"/>'],
+  ['crown','<path d="M95 232Q48 200 78 150Q68 88 140 84Q172 38 232 58Q302 48 312 120Q362 150 322 210Q322 252 262 242Q200 268 150 242Q110 256 95 232Z"/>'],
+  ['a1','<circle cx="148" cy="150" r="20"/>'],
+  ['a2','<circle cx="240" cy="118" r="20"/>'],
+  ['a3','<circle cx="272" cy="192" r="20"/>'],
+  ['a4','<circle cx="186" cy="200" r="20"/>']],
+  o:'<ellipse cx="200" cy="290" rx="12" ry="18" fill="#2b2233"/>'}
+ ,{id:'rainbow',n:['Rainbow!','Радуга!',"Kamalak!"],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['sun','<circle cx="340" cy="60" r="34"/>'],
+  ['grass','<rect x="-5" y="330" width="410" height="80"/>'],
+  ['r1','<path d="M20 330A180 180 0 0 1 380 330H348A148 148 0 0 0 52 330Z"/>'],
+  ['r2','<path d="M52 330A148 148 0 0 1 348 330H316A116 116 0 0 0 84 330Z"/>'],
+  ['r3','<path d="M84 330A116 116 0 0 1 316 330H284A84 84 0 0 0 116 330Z"/>'],
+  ['cL','<path d="M0 350a24 24 0 0 1 18-40a30 30 0 0 1 58 0a24 24 0 0 1 16 40Z"/>'],
+  ['cR','<path d="M308 350a24 24 0 0 1 18-40a30 30 0 0 1 58 0a24 24 0 0 1 16 40Z"/>']],
+  o:''}
+ ,{id:'snowman',n:['Snowman!','Снеговик!',"Qorodam!"],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['snow','<path d="M-5 350Q200 315 405 350V405H-5Z"/>'],
+  ['bot','<circle cx="200" cy="295" r="80"/>'],
+  ['mid','<circle cx="200" cy="188" r="60"/>'],
+  ['head','<circle cx="200" cy="104" r="46"/>'],
+  ['scarf','<path d="M150 146Q200 168 250 146L252 168Q200 190 148 168Z"/>'],
+  ['brim','<rect x="142" y="58" width="116" height="16" rx="6"/>'],
+  ['hat','<rect x="164" y="8" width="72" height="56"/>'],
+  ['nose','<polygon points="200,104 244,114 200,124"/>']],
+  o:'<circle cx="184" cy="94" r="6" fill="#2b2233"/><circle cx="216" cy="94" r="6" fill="#2b2233"/><circle cx="200" cy="200" r="7" fill="#2b2233"/><circle cx="200" cy="228" r="7" fill="#2b2233"/><circle cx="200" cy="290" r="8" fill="#2b2233"/><path d="M142 180L90 140M258 180L310 140" fill="none" stroke="#92400e" stroke-width="8" stroke-linecap="round"/>'}
+ ,{id:'umbrella',n:['Umbrella!','Зонтик!','Soyabon!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['puddle','<ellipse cx="200" cy="368" rx="150" ry="24"/>'],
+  ['p1','<path d="M50 200Q58 100 200 70Q140 110 120 200Q85 180 50 200Z"/>'],
+  ['p2','<path d="M120 200Q140 110 200 70V200Q160 180 120 200Z"/>'],
+  ['p3','<path d="M280 200Q260 110 200 70V200Q240 180 280 200Z"/>'],
+  ['p4','<path d="M350 200Q342 100 200 70Q260 110 280 200Q315 180 350 200Z"/>']],
+  o:'<path d="M200 200V320Q200 345 176 345Q155 345 155 322" fill="none" '+ST+'/><path d="M60 250q-10 16 0 22q10-6 0-22M330 250q-10 16 0 22q10-6 0-22M90 310q-10 16 0 22q10-6 0-22M300 30q-10 16 0 22q10-6 0-22M80 40q-10 16 0 22q10-6 0-22" fill="#60a5fa" '+S4+'/>'}
+ ,{id:'night',n:['Moon!','Луна!','Oy!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['hill','<path d="M-5 340Q120 280 230 330Q320 300 405 330V405H-5Z"/>'],
+  ['moon','<path d="M240 50A105 105 0 1 0 345 215A80 80 0 1 1 240 50Z"/>'],
+  ['st1','<polygon points="'+star(85,80,38)+'"/>'],
+  ['st2','<polygon points="'+star(120,250,30)+'"/>'],
+  ['st3','<polygon points="'+star(330,70,26)+'"/>'],
+  ['st4','<polygon points="'+star(345,290,24)+'"/>']],
+  o:'<circle cx="250" cy="150" r="6" fill="#2b2233"/><path d="M238 182q12 10 26 2" fill="none" '+S4+'/>'}
+ ,{id:'bunny',n:['Bunny!','Зайчик!','Quyoncha!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="325"/>'],
+  ['grass','<rect x="-5" y="320" width="410" height="90"/>'],
+  ['earL','<ellipse cx="168" cy="88" rx="26" ry="66"/>'],
+  ['earR','<ellipse cx="232" cy="88" rx="26" ry="66"/>'],
+  ['inL','<ellipse cx="168" cy="92" rx="12" ry="44"/>'],
+  ['inR','<ellipse cx="232" cy="92" rx="12" ry="44"/>'],
+  ['body','<ellipse cx="190" cy="298" rx="86" ry="70"/>'],
+  ['head','<circle cx="200" cy="190" r="66"/>'],
+  ['carrot','<polygon points="300,250 344,250 322,350"/>'],
+  ['leaves','<path d="M322 250Q300 205 310 200Q322 220 322 235Q326 205 342 200Q345 225 322 250Z"/>']],
+  o:'<circle cx="178" cy="180" r="9" fill="#2b2233"/><circle cx="222" cy="180" r="9" fill="#2b2233"/><path d="M192 200h16l-8 9z" fill="#f472b6" '+S4+'/><path d="M200 209q-8 12-18 6M200 209q8 12 18 6" fill="none" '+S4+'/><path d="M308 280h14M312 310h14" '+S4+'/>'}
+ ,{id:'mush',n:['Mushroom!','Грибок!',"Qo'ziqorin!"],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="325"/>'],
+  ['grass','<rect x="-5" y="320" width="410" height="90"/>'],
+  ['stem','<path d="M158 220Q150 320 142 345H258Q250 320 242 220Z"/>'],
+  ['cap','<path d="M55 232Q68 88 200 82Q332 88 345 232Z"/>'],
+  ['s1','<circle cx="135" cy="165" r="24"/>'],
+  ['s2','<circle cx="210" cy="128" r="22"/>'],
+  ['s3','<circle cx="275" cy="180" r="24"/>'],
+  ['door','<path d="M178 345V300Q200 276 222 300V345Z"/>']],
+  o:''}
+ ,{id:'sunny',n:['Sun!','Солнышко!','Quyosh!'],r:[
+  ['sky','<rect x="-5" y="-5" width="410" height="410"/>'],
+  ['rays','<polygon points="'+star(200,190,165,12,118)+'"/>'],
+  ['sun','<circle cx="200" cy="190" r="100"/>'],
+  ['chL','<circle cx="148" cy="215" r="20"/>'],
+  ['chR','<circle cx="252" cy="215" r="20"/>'],
+  ['hill','<path d="M-5 365Q200 320 405 365V405H-5Z"/>']],
+  o:'<circle cx="165" cy="172" r="11" fill="#2b2233"/><circle cx="235" cy="172" r="11" fill="#2b2233"/><path d="M165 225q35 30 70 0" fill="none" '+ST+'/>'}
+];
+
+const $=i=>document.getElementById(i);
+let S={pic:null,fills:{},lang:null,color:0};
+let undo=[];
+
+function load(d){
+  try{const ls=JSON.parse(localStorage.getItem('colorpic')||'null');if(ls&&!d.fills)d=ls}catch(e){}
+  S.fills=d.fills||{};S.color=d.color|0;
+  S.lang=d.lang!=null?d.lang:(/^ru/i.test(navigator.language)?1:/^uz/i.test(navigator.language)?2:0);
+  S.pic=d.pic??null;
+}
+function save(){
+  try{localStorage.setItem('colorpic',JSON.stringify(S))}catch(e){}
+}
+window.claude?.hot?.snapshot?.(()=>S);
+
+function svgFor(p,fills,big){
+  fills=fills||{};
+  const regs=p.r.map(([id,m])=>m.replace(/^<(\w+)/,`<$1 class="r" data-id="${id}" fill="${fills[id]||'#fff'}" ${ST}`)).join('');
+  return `<svg viewBox="0 0 400 400" ${big?'id="pic"':''} aria-hidden="true"><g>${regs}</g><g class="o">${p.o}</g><g class="o" id="fx"></g></svg>`;
+}
+const isDone=p=>p.r.every(([id])=>S.fills[p.id]?.[id]);
+
+// ---------- sound ----------
+let AC;
+function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function tone(f,t0,dur,type='sine',vol=.25,f2){
+  const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+dur);
+  g.gain.setValueAtTime(0,a.currentTime+t0);g.gain.linearRampToValueAtTime(vol,a.currentTime+t0+.02);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t0+dur);
+  o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.05);
+}
+const NOTES=[262,294,330,349,392,440,494,523,587,659];
+function blip(i){tone(NOTES[i],0,.18,'triangle',.3);tone(NOTES[i]*1.5,.06,.2,'sine',.15)}
+function splash(){
+  const a=ac();if(!a)return;
+  const len=a.sampleRate*.35,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**2;
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+  s.buffer=b;f.type='bandpass';f.frequency.setValueAtTime(1800,a.currentTime);f.frequency.exponentialRampToValueAtTime(400,a.currentTime+.3);g.gain.value=.5;
+  s.connect(f).connect(g).connect(a.destination);s.start();
+  tone(500,0,.25,'sine',.18,1100);
+}
+function fanfare(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.13,.3,'triangle',.28))}
+function pop(){tone(700,0,.12,'sine',.2,300)}
+
+// ---------- voice ----------
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){}}
+try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
+function say(txt){
+  const L=LANGS[S.lang];if(!L.l||!window.speechSynthesis)return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(txt);u.rate=.85;u.pitch=1.25;
+    const pref=L.l.slice(0,2);
+    const v=voices.find(v=>v.lang.toLowerCase().startsWith(pref))||(pref==='uz'&&voices.find(v=>/^tr/i.test(v.lang)));
+    if(v){u.voice=v;u.lang=v.lang}else u.lang=L.l;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+// ---------- views ----------
+function showHome(){
+  S.pic=null;save();
+  $('play').classList.remove('on');$('home').classList.add('on');
+  $('grid').innerHTML=PICS.map((p,i)=>`<button class="thumb" data-i="${i}" aria-label="${p.n[0].slice(0,-1)}">${svgFor(p,S.fills[p.id])}${isDone(p)?'<svg class="star" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="#facc15" stroke="#2b2233" stroke-width="1.5" stroke-linejoin="round"/></svg>':''}</button>`).join('');
+  $('langtxt').textContent=LANGS[S.lang].k;
+}
+function showPic(i,speak){
+  S.pic=i;undo=[];save();
+  const p=PICS[i];
+  $('home').classList.remove('on');$('play').classList.add('on');
+  $('paper').innerHTML=svgFor(p,S.fills[p.id],true);
+  $('next').classList.toggle('on',isDone(p));
+  drawPalette();
+  if(speak)say(p.n[S.lang]||'');
+}
+function drawPalette(){
+  $('palette').innerHTML=COLORS.map((c,i)=>`<button class="pc${i===S.color?' sel':''}" data-c="${i}" style="background:${c.c}" aria-label="${c.n[0]}"></button>`).join('');
+}
+
+// ---------- effects ----------
+function sparkle(x,y,col){
+  const fx=$('fx');if(!fx)return;
+  for(let k=0;k<10;k++){
+    const a=k/10*Math.PI*2,d=40+Math.random()*30;
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',7);
+    c.setAttribute('fill',k%2?col:'#fff');c.setAttribute('stroke','#2b2233');c.setAttribute('stroke-width','2');
+    c.setAttribute('class','spark');c.style.setProperty('--dx',Math.cos(a)*d+'px');c.style.setProperty('--dy',Math.sin(a)*d+'px');
+    c.style.transformBox='fill-box';c.style.transformOrigin='center';
+    fx.appendChild(c);setTimeout(()=>c.remove(),700);
+  }
+}
+function confetti(){
+  for(let k=0;k<70;k++){
+    const d=document.createElement('div');d.className='conf';
+    d.style.left=Math.random()*100+'vw';d.style.background=COLORS[k%9].c;
+    d.style.animationDuration=(1.8+Math.random()*1.8)+'s';d.style.animationDelay=Math.random()*.6+'s';
+    document.body.appendChild(d);setTimeout(()=>d.remove(),4500);
+  }
+}
+function celebrate(){
+  fanfare();confetti();
+  const p=$('paper');p.classList.remove('wiggle');void p.offsetWidth;p.classList.add('wiggle');
+  setTimeout(()=>say(pick(LANGS[S.lang].yay)||''),500);
+  setTimeout(()=>$('next').classList.add('on'),1200);
+}
+
+// ---------- input ----------
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.thumb');if(b){pop();showPic(+b.dataset.i,true)}});
+$('palette').addEventListener('click',e=>{
+  const b=e.target.closest('.pc');if(!b)return;
+  S.color=+b.dataset.c;save();drawPalette();
+  const nb=$('palette').children[S.color];nb.classList.add('bounce');
+  blip(S.color);say(COLORS[S.color].n[S.lang]||'');
+});
+$('paper').addEventListener('pointerdown',e=>{
+  const r=e.target.closest('.r');if(!r)return;
+  e.preventDefault();
+  const p=PICS[S.pic],id=r.dataset.id,col=COLORS[S.color].c;
+  const f=S.fills[p.id]=S.fills[p.id]||{};
+  const was=isDone(p);
+  undo.push([id,f[id]]);if(undo.length>60)undo.shift();
+  f[id]=col;r.setAttribute('fill',col);save();
+  splash();
+  const svg=$('pic'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+  const q=pt.matrixTransform(svg.getScreenCTM().inverse());sparkle(q.x,q.y,col);
+  if(!was&&isDone(p))celebrate();
+});
+$('bundo').addEventListener('click',()=>{
+  const p=PICS[S.pic],u=undo.pop();if(!u){pop();return}
+  const f=S.fills[p.id]||{};
+  if(u[0]==='*'){S.fills[p.id]=u[1]}else if(u[1])f[u[0]]=u[1];else delete f[u[0]];
+  save();showPicKeepUndo();tone(500,0,.15,'sine',.2,350);
+});
+function showPicKeepUndo(){const u=undo;showPic(S.pic,false);undo=u}
+$('bclear').addEventListener('click',()=>{
+  const p=PICS[S.pic];undo.push(['*',{...(S.fills[p.id]||{})}]);
+  S.fills[p.id]={};save();showPicKeepUndo();
+  tone(900,0,.4,'sine',.2,200);
+});
+$('bhome').addEventListener('click',()=>{pop();showHome()});
+$('next').addEventListener('click',()=>{pop();showPic((S.pic+1)%PICS.length,true)});
+$('lang').addEventListener('click',()=>{
+  S.lang=(S.lang+1)%LANGS.length;save();$('langtxt').textContent=LANGS[S.lang].k;
+  pop();say(COLORS[0].n[S.lang]||'');
+});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+function start(d){load(d||{});if(S.pic!=null&&PICS[S.pic])showPic(S.pic,false);else showHome()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>/* GitHub Pages site: always play inside the main page, which has the home and full-screen buttons */
+if(window.top===window.self){var n=location.pathname.replace(/\/(index\.html)?$/,'').split('/').pop();location.replace('../#'+n)}</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kids games</title>
+<meta name="theme-color" content="#ffd23f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Games">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{overflow:hidden;background:#ffd23f;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+ background-image:radial-gradient(circle at 10% 12%,#ffe27a 0 70px,transparent 71px),radial-gradient(circle at 92% 88%,#ffe27a 0 110px,transparent 111px),radial-gradient(circle at 85% 15%,#ffe27a 0 40px,transparent 41px);
+ height:100dvh;display:flex;flex-direction:column}
+#home{flex:1;overflow:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#play{flex:1;border:0;width:100%;display:none;background:#fff}
+body.playing #home{display:none}body.playing #play{display:block}
+#bar{flex:none;height:calc(60px + env(safe-area-inset-bottom));padding:6px max(12px,env(safe-area-inset-left)) env(safe-area-inset-bottom);display:flex;align-items:flex-start;justify-content:space-between;background:#ffc21a;box-shadow:0 -3px 0 rgba(0,0,0,.08)}
+#bar button{width:48px;height:48px;border:0;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.18);display:grid;place-items:center;padding:0;cursor:pointer}
+#bar button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+#bar svg{width:28px;height:28px}
+#homeBtn{visibility:hidden}body.playing #homeBtn{visibility:visible}
+#fsBtn[hidden]{display:none}
+.fs-on #fsBtn .open,#fsBtn .close{display:none}.fs-on #fsBtn .close{display:block}
+header{display:flex;justify-content:center;padding:16px 0 4px}
+header svg{height:clamp(56px,11vh,96px);width:auto}
+main{flex:1 0 auto;display:grid;place-items:center;padding:12px 16px 24px}
+#g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.6vw,28px);width:min(100%,1000px,calc((100dvh - 230px)*1.45))}
+@media (max-aspect-ratio:1/1){#g{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,560px,calc((100dvh - 230px)*.64))}}
+a{display:block;aspect-ratio:1;border-radius:32px;background:var(--c);border:6px solid #fff;box-shadow:0 9px 0 var(--d);
+ position:relative;outline:none;transition:transform .15s}
+a svg{width:100%;height:100%;display:block}
+a:hover{transform:rotate(-2deg) scale(1.03)}
+a:active{transform:translateY(7px);box-shadow:0 2px 0 var(--d)}
+a:focus-visible{outline:5px solid #fff;outline-offset:4px}
+a span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+a:nth-child(odd) svg{animation:bob 2.4s ease-in-out infinite}
+a:nth-child(even) svg{animation:bob 2.4s ease-in-out .6s infinite}
+@media (prefers-reduced-motion:reduce){a svg{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="home">
+<header>
+ <!-- a big smiling sun: no words needed -->
+ <svg viewBox="0 0 120 120" aria-hidden="true">
+  <g stroke="#ff8c1a" stroke-width="8" stroke-linecap="round">
+   <path d="M60 6v14M60 100v14M6 60h14M100 60h14M22 22l10 10M88 88l10 10M98 22L88 32M32 88L22 98"/>
+  </g>
+  <circle cx="60" cy="60" r="34" fill="#ff5e5b" stroke="#fff" stroke-width="5"/>
+  <circle cx="48" cy="54" r="5" fill="#222"/><circle cx="72" cy="54" r="5" fill="#222"/>
+  <path d="M46 68q14 14 28 0" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round"/>
+ </svg>
+</header>
+<main>
+<nav id="g">
+
+ <a href="pop-the-bubbles/" style="--c:#4cc9f0;--d:#2a8fb0" data-say="pop"><span>Pop the bubbles</span>
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+   <circle cx="78" cy="110" r="52" fill="#bdf0ff" stroke="#fff" stroke-width="6" opacity=".95"/>
+   <circle cx="62" cy="100" r="6" fill="#222"/><circle cx="94" cy="100" r="6" fill="#222"/>
+   <path d="M62 122q16 14 32 0" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round"/>
+   <path d="M52 80q8-12 22-14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+   <circle cx="148" cy="62" r="30" fill="#ffc8f0" stroke="#fff" stroke-width="5"/>
+   <path d="M136 52q5-7 12-8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+   <circle cx="152" cy="146" r="18" fill="#fff4a8" stroke="#fff" stroke-width="4"/>
+  </svg></a>
+
+ <a href="peekaboo/" style="--c:#1b998b;--d:#127065"><span>Peekaboo cards</span>
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+   <rect x="46" y="30" width="108" height="144" rx="18" fill="#fffaf0" stroke="#fff" stroke-width="6" transform="rotate(-8 100 102)"/>
+   <g transform="rotate(-8 100 102)">
+    <ellipse cx="80" cy="92" rx="15" ry="18" fill="#fff" stroke="#222" stroke-width="3"/><ellipse cx="120" cy="92" rx="15" ry="18" fill="#fff" stroke="#222" stroke-width="3"/>
+    <circle cx="83" cy="96" r="8" fill="#222"/><circle cx="123" cy="96" r="8" fill="#222"/>
+    <path d="M46 118q18-12 36 0t36 0t36 0V174H46z" fill="#ff5e5b"/>
+    <circle cx="66" cy="114" r="11" fill="#ffd9b3" stroke="#222" stroke-width="3"/><circle cx="134" cy="114" r="11" fill="#ffd9b3" stroke="#222" stroke-width="3"/>
+   </g>
+  </svg></a>
+
+ <a href="match-game/" style="--c:#8e6bb0;--d:#654b80"><span>Match the same</span>
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+   <circle cx="62" cy="70" r="32" fill="#ffd23f" stroke="#fff" stroke-width="5"/>
+   <circle cx="52" cy="66" r="4" fill="#222"/><circle cx="72" cy="66" r="4" fill="#222"/><path d="M52 78q10 8 20 0" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round"/>
+   <circle cx="140" cy="70" r="32" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="10 8"/>
+   <path d="M86 70h26m-8-8l8 8l-8 8" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+   <rect x="34" y="114" width="56" height="56" rx="10" fill="#ff5e5b" stroke="#fff" stroke-width="5"/>
+   <path d="M140 112l32 58h-64z" fill="#6cc04a" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+  </svg></a>
+
+ <a href="find-the-animal/" style="--c:#ff8c1a;--d:#c46600"><span>Find the animal</span>
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+   <path d="M52 78l4-46l34 26z" fill="#f9a03f" stroke="#222" stroke-width="4" stroke-linejoin="round"/><path d="M148 78l-4-46l-34 26z" fill="#f9a03f" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+   <ellipse cx="100" cy="100" rx="56" ry="50" fill="#f9a03f" stroke="#222" stroke-width="4"/>
+   <circle cx="80" cy="94" r="8" fill="#222"/><circle cx="120" cy="94" r="8" fill="#222"/>
+   <path d="M93 112h14l-7 8z" fill="#ff6f91"/><path d="M100 120q-7 9-15 4M100 120q7 9 15 4" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round"/>
+   <circle cx="146" cy="146" r="28" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="9"/>
+   <path d="M166 166l18 18" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+  </svg></a>
+
+ <a href="color-game/" style="--c:#ff5e5b;--d:#c73c3a"><span>Color the picture</span>
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+   <path d="M100 30c-44 0-74 30-74 68c0 34 26 52 48 44c14-5 16 10 10 20c-8 14 6 26 30 18c42-14 60-46 60-80c0-40-30-70-74-70z" fill="#fffaf0" stroke="#fff" stroke-width="5"/>
+   <circle cx="66" cy="86" r="14" fill="#ff5e5b"/><circle cx="96" cy="60" r="14" fill="#ffd23f"/><circle cx="132" cy="66" r="14" fill="#6cc04a"/><circle cx="148" cy="102" r="14" fill="#4cc9f0"/><circle cx="132" cy="138" r="14" fill="#8e6bb0"/>
+  </svg></a>
+
+ <a href="feed-the-pet/" style="--c:#6cc04a;--d:#4a8f2e"><span>Feed the pet</span>
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+   <circle cx="56" cy="44" r="20" fill="#8a5a2b" stroke="#222" stroke-width="4"/><circle cx="144" cy="44" r="20" fill="#8a5a2b" stroke="#222" stroke-width="4"/>
+   <circle cx="100" cy="86" r="56" fill="#d9a066" stroke="#222" stroke-width="4"/>
+   <circle cx="80" cy="74" r="8" fill="#222"/><circle cx="120" cy="74" r="8" fill="#222"/>
+   <ellipse cx="100" cy="96" rx="10" ry="7" fill="#222"/>
+   <path d="M76 108q24 26 48 0z" fill="#a83232" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+   <circle cx="100" cy="164" r="24" fill="#ff3b3b" stroke="#fff" stroke-width="4"/>
+   <path d="M100 142q2-10 10-14" fill="none" stroke="#6b3a1e" stroke-width="5" stroke-linecap="round"/>
+   <path d="M104 138q14-10 20 0q-10 6-20 0z" fill="#6cc04a"/>
+  </svg></a>
+
+</nav>
+</main>
+</div>
+<iframe id="play" title="Game" allow="fullscreen; autoplay"></iframe>
+<div id="bar">
+ <button id="homeBtn" aria-label="All games"><svg viewBox="0 0 24 24" fill="#ff5e5b" stroke="#ff5e5b" stroke-width="2" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10L12 5z"/></svg></button>
+ <button id="fsBtn" aria-label="Full screen"><svg class="open" viewBox="0 0 24 24" fill="none" stroke="#1b998b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="close" viewBox="0 0 24 24" fill="none" stroke="#1b998b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+</div>
+<script>
+// tiny "pop" on tap so it feels alive; the browser then opens the game
+document.getElementById('g').addEventListener('pointerdown',()=>{try{const c=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)()),t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(980,t+.12);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.22)}catch(e){}});
+
+const play=document.getElementById('play'),fsBtn=document.getElementById('fsBtn'),de=document.documentElement;
+function openGame(name,push){play.src=name+'/?in=1';document.body.classList.add('playing');if(push)history.pushState({g:name},'','#'+name)}
+function closeGame(){document.body.classList.remove('playing');play.src='about:blank'}
+document.getElementById('g').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();openGame(a.getAttribute('href').replace(/\/$/,''),true)});
+// Home goes back in history, so the phone's back button and our home button do the same thing
+document.getElementById('homeBtn').addEventListener('click',()=>{if(history.state&&history.state.g)history.back();else{closeGame();history.replaceState(null,'',location.pathname)}});
+addEventListener('popstate',e=>{const g=e.state&&e.state.g;g?openGame(g,false):closeGame()});
+// opened with #game (a game page opened on its own sends you here)
+{const g=location.hash.slice(1);if(/^[a-z-]+$/.test(g)&&document.querySelector(`#g a[href="${g}/"]`)){history.replaceState(null,'',location.pathname);history.pushState({g},'','#'+g);openGame(g,false)}}
+// full screen
+const canFS=de.requestFullscreen||de.webkitRequestFullscreen;
+const isFS=()=>document.fullscreenElement||document.webkitFullscreenElement;
+if(!canFS||window.matchMedia('(display-mode: standalone)').matches||navigator.standalone)fsBtn.hidden=true;
+fsBtn.addEventListener('click',()=>{try{if(isFS())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de,{navigationUI:'hide'});r&&r.catch&&r.catch(()=>{})}}catch(e){}});
+const fsSync=()=>{de.classList.toggle('fs-on',!!isFS());fsBtn.setAttribute('aria-label',isFS()?'Exit full screen':'Full screen')};
+document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
+</script>
+</body>
+</html>

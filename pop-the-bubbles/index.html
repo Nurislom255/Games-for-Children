@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pop the bubbles</title>
+<meta name="claude:search" content="A gentle bubble-popping game for small children who cannot read yet. Smiling bubbles float up a sunny sky; tap one and it pops with a sound and a burst of stars. There is no losing, no timer and no text to read, and tapping empty sky makes a new bubble. Bright sky blue with clouds and green hills, like a toddler app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none}
+body{background:#4cc3ff;font:700 18px/1.1 Fredoka,"Comic Sans MS",system-ui,sans-serif;color:#173a5e}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.stars{position:fixed;top:max(14px,env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:clamp(28px,6vw,40px);color:#ffd23f;text-shadow:0 3px 0 #e0a800;letter-spacing:3px;pointer-events:none;white-space:nowrap}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;border:0;width:100%;background:rgba(76,195,255,.55);cursor:pointer;font:inherit;color:#fff}
+#start svg{width:min(40vh,240px);height:auto;animation:bob 1.6s ease-in-out infinite}
+#start span{font-size:clamp(34px,8vw,56px);text-shadow:0 4px 0 #1e9be6}
+#lang{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;height:60px;min-width:96px;padding:0 16px;border:0;border-radius:20px;background:#fff;color:#173a5e;font:inherit;font-size:20px;display:flex;align-items:center;gap:8px;box-shadow:0 5px 0 rgba(23,58,94,.2);cursor:pointer;z-index:5}
+#lang svg{width:26px;height:26px}
+#lang:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(23,58,94,.2)}
+#lang:focus-visible{outline:5px solid #ffd23f;outline-offset:3px}
+#start:focus-visible{outline:6px solid #ffd23f;outline-offset:-12px}
+@keyframes bob{50%{transform:translateY(-14px) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){#start svg{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="stars" id="stars" aria-live="polite"></div>
+<button id="start" aria-label="Start popping bubbles">
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="50" fill="#5cc8ff" stroke="#fff" stroke-width="6"/>
+    <circle cx="40" cy="38" r="10" fill="#fff"/>
+    <circle cx="46" cy="62" r="6" fill="#173a5e"/><circle cx="74" cy="62" r="6" fill="#173a5e"/>
+    <path d="M44 76q16 16 32 0" stroke="#173a5e" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <circle cx="36" cy="78" r="7" fill="#ff8fc4" opacity=".6"/><circle cx="84" cy="78" r="7" fill="#ff8fc4" opacity=".6"/>
+  </svg>
+  <span id="tapme">Tap me!</span>
+</button>
+<button id="lang" aria-label="Voice language"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg><b id="langtxt">EN</b></button>
+<script>
+{
+const cv = document.getElementById('c'), x = cv.getContext('2d'), starsEl = document.getElementById('stars');
+let W = 0, H = 0;
+function size(){ const r = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W*r; cv.height = H*r; x.setTransform(r,0,0,r,0,0); }
+size(); addEventListener('resize', size);
+
+/* sound made in the browser, no files */
+let ac;
+function audio(){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state === 'suspended') ac.resume(); }catch(e){} return ac; }
+function tone(f, d=.18, type='sine', vol=.25, slide=0, delay=0){
+  const a = audio(); if(!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f*slide), t+d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t+d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.02);
+}
+const SCALE = [523,587,659,784,880,1047,1175,1319];
+const pop = () => { tone(300 + Math.random()*500, .12, 'sine', .35, 2.4); tone(SCALE[Math.random()*8|0], .2, 'triangle', .12, 0, .05); };
+const fanfare = () => [0,2,4,7].forEach((n,i) => tone(SCALE[n], .25, 'triangle', .22, 0, i*.1));
+/* voice: English, Russian, Uzbek (Turkish voice if the device has no Uzbek one), or off */
+const LANGS = [
+  {k:'EN', l:'en-US', tap:'Tap me!',   start:'Pop the bubbles!',       wow:'Wow! Great popping!', hi:'Hello!'},
+  {k:'RU', l:'ru-RU', tap:'Нажми!',    start:'Лопай пузыри!',          wow:'Ух ты! Молодец!',     hi:'Привет!'},
+  {k:'UZ', l:'uz-UZ', tap:'Meni bos!', start:'Pufakchalarni yoring!',  wow:'Barakalla! Ofarin!',  hi:'Salom!'},
+  {k:'—',  l:null,    tap:'',          start:'',                       wow:'',                    hi:''}];
+let lang = 0;
+try{ const v = localStorage.getItem('bubblesLang'); lang = v != null ? +v : /^ru/i.test(navigator.language) ? 1 : /^uz/i.test(navigator.language) ? 2 : 0; }catch(e){}
+if(!LANGS[lang]) lang = 0;
+let voices = [];
+function loadVoices(){ try{ voices = speechSynthesis.getVoices(); }catch(e){} }
+try{ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }catch(e){}
+function speak(key){
+  const L = LANGS[lang], t = L[key]; if(!L.l || !t) return;
+  try{ const s = speechSynthesis; s.cancel(); const u = new SpeechSynthesisUtterance(t);
+    const pref = L.l.slice(0,2);
+    const v = voices.find(v => v.lang.toLowerCase().startsWith(pref)) || (pref === 'uz' && voices.find(v => /^tr/i.test(v.lang)));
+    if(v){ u.voice = v; u.lang = v.lang; } else u.lang = L.l;
+    u.rate = .85; u.pitch = 1.3; s.speak(u); }catch(e){}
+}
+function showLang(){
+  document.getElementById('langtxt').textContent = LANGS[lang].k;
+  const tm = document.getElementById('tapme'); if(tm) tm.textContent = LANGS[lang].tap || 'Tap me!';
+  document.documentElement.lang = (LANGS[lang].l || 'en').slice(0,2);
+}
+showLang();
+document.getElementById('lang').addEventListener('click', e => {
+  e.stopPropagation(); audio();
+  lang = (lang + 1) % LANGS.length; try{ localStorage.setItem('bubblesLang', lang); }catch(e){}
+  showLang(); tone(880,.1,'triangle',.2); speak('hi');
+});
+
+/* stars: shown as stars, no numbers to read; every 10 pops = a big cheer */
+let popped = 0;
+function addStar(){
+  popped++;
+  const n = popped % 10 || 10;
+  starsEl.textContent = '★'.repeat(n);
+  if(popped % 10 === 0){ fanfare(); speak('wow'); party(); }
+}
+
+const COLS = ['#5cc8ff','#ff8fc4','#ffd84d','#7be08f','#b892ff','#ffab6b'];
+let bubs = [], bits = [], lastSpawn = 0, started = false;
+function spawn(px, py){
+  const r = Math.min(W,H)*.07 + Math.random()*Math.min(W,H)*.05 + 22;  // always big enough for small fingers
+  bubs.push({ x: px ?? r + Math.random()*(W-2*r), y: py ?? H + r, r,
+    c: COLS[Math.random()*COLS.length|0], v: .45 + Math.random()*.6, ph: Math.random()*6, born: performance.now() });
+}
+function burst(bx, by, c, n=16){
+  for(let i=0;i<n;i++){ const a = i/n*Math.PI*2, s = 2 + Math.random()*4;
+    bits.push({ x:bx, y:by, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:1, c, star:i%3===0 }); }
+}
+function party(){ for(let i=0;i<6;i++) burst(Math.random()*W, Math.random()*H*.6, COLS[i], 20); }
+function star(px, py, r){ x.beginPath(); for(let i=0;i<10;i++){ const a = i*Math.PI/5 - Math.PI/2, rr = i%2 ? r*.45 : r; x.lineTo(px+Math.cos(a)*rr, py+Math.sin(a)*rr); } x.closePath(); x.fill(); }
+
+cv.addEventListener('pointerdown', e => {
+  if(!started) return;
+  audio();
+  const px = e.clientX, py = e.clientY;
+  // 1) the topmost bubble the finger is really inside (last drawn = on top)
+  // 2) only if none, the closest bubble within a small finger-sized margin
+  let hit = -1;
+  for(let i=bubs.length-1;i>=0;i--){ const b = bubs[i];
+    if(Math.hypot(b.dx - px, b.y - py) <= (b.dr || b.r)){ hit = i; break; }
+  }
+  if(hit < 0){ let best = 20;
+    bubs.forEach((b,i) => { const gap = Math.hypot(b.dx - px, b.y - py) - (b.dr || b.r); if(gap < best){ best = gap; hit = i; } });
+  }
+  if(hit >= 0){ const b = bubs[hit]; bubs.splice(hit,1); burst(b.dx, b.y, b.c); pop(); addStar(); return; }
+  spawn(px, py); tone(SCALE[Math.random()*8|0], .2, 'triangle', .15);  // tapping empty sky makes a new bubble: nothing is ever wrong
+});
+
+document.getElementById('start').addEventListener('click', e => {
+  audio(); started = true; e.currentTarget.remove();
+  for(let i=0;i<4;i++) spawn(undefined, H*(.4 + i*.15));
+  tone(660,.1,'triangle',.2); tone(990,.12,'triangle',.2,0,.08);
+  speak('start');
+});
+
+function loop(t){
+  if(started && t - lastSpawn > 850 && bubs.length < 8){ spawn(); lastSpawn = t; }
+  const g = x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#4cc3ff'); g.addColorStop(1,'#bdeeff');
+  x.fillStyle = g; x.fillRect(0,0,W,H);
+  // sun
+  x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(W-60, 70, 38, 0, 7); x.fill();
+  // clouds
+  x.fillStyle = 'rgba(255,255,255,.9)';
+  [[.15,.2],[.7,.33],[.4,.55]].forEach(([cx,cy],i) => { const X = ((cx*W + t*.012*(i+1)) % (W+200)) - 100, Y = cy*H;
+    x.beginPath(); x.arc(X,Y,30,0,7); x.arc(X+34,Y-12,38,0,7); x.arc(X+70,Y,28,0,7); x.fill(); });
+  // hills
+  x.fillStyle = '#7bd88f'; x.beginPath(); x.moveTo(0,H); x.lineTo(0,H*.9);
+  x.quadraticCurveTo(W*.25,H*.8,W*.5,H*.9); x.quadraticCurveTo(W*.75,H*.98,W,H*.86); x.lineTo(W,H); x.fill();
+  // bubbles
+  for(let i=bubs.length-1;i>=0;i--){ const b = bubs[i];
+    b.y -= b.v; b.ph += .03;
+    if(b.y < -b.r){ bubs.splice(i,1); continue; }
+    const r = b.r * Math.max(.05, Math.min(1, (t - b.born)/250));
+    b.dr = r;
+    b.dx = Math.max(r, Math.min(W-r, b.x + Math.sin(b.ph)*14));
+    const X = b.dx, Y = b.y;
+    x.fillStyle = b.c; x.globalAlpha = .92; x.beginPath(); x.arc(X,Y,r,0,7); x.fill(); x.globalAlpha = 1;
+    x.strokeStyle = '#fff'; x.lineWidth = 4; x.stroke();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(X-r*.35, Y-r*.38, r*.17, 0, 7); x.fill();
+    x.fillStyle = '#173a5e'; x.beginPath(); x.arc(X-r*.25, Y, r*.09, 0, 7); x.arc(X+r*.25, Y, r*.09, 0, 7); x.fill();
+    x.strokeStyle = '#173a5e'; x.lineWidth = 3; x.beginPath(); x.arc(X, Y+r*.12, r*.22, .2, Math.PI-.2); x.stroke();
+  }
+  // pop bits
+  for(let i=bits.length-1;i>=0;i--){ const p = bits[i];
+    p.x += p.vx; p.y += p.vy; p.vy += .12; p.life -= .025;
+    if(p.life <= 0){ bits.splice(i,1); continue; }
+    x.globalAlpha = p.life; x.fillStyle = p.star ? '#ffd23f' : p.c;
+    if(p.star) star(p.x, p.y, 10); else { x.beginPath(); x.arc(p.x, p.y, 6, 0, 7); x.fill(); }
+    x.globalAlpha = 1;
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+}
+</script>
+<script>/* GitHub Pages site: always play inside the main page, which has the home and full-screen buttons */
+if(window.top===window.self){var n=location.pathname.replace(/\/(index\.html)?$/,'').split('/').pop();location.replace('../#'+n)}</script>
+</body>
+</html>

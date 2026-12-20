@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peekaboo cards</title>
+<meta name="claude:search" content="A tap-to-flip picture card game in English or Uzbek for small children who can't read yet. Nine big colourful cards in a 3 by 3 grid hide cartoon animals; tapping one flips it over, the animal wiggles, and a voice says its sound and name. There is no way to lose, and finding them all brings confetti and a fresh deal. Similar to a toddler flashcard or animal sounds board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1d2b53);--ink:light-dark(#3a2a00,#fff6d6);--back:#1b998b;--back2:#147a6f;--face:#fffaf0;--acc:#ff5e5b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+ background-image:radial-gradient(circle at 12% 18%,light-dark(#ffe27a,#26386b) 0 60px,transparent 61px),radial-gradient(circle at 88% 82%,light-dark(#ffe27a,#26386b) 0 90px,transparent 91px)}
+#lang{display:flex;gap:6px;margin-inline-start:auto;background:rgba(255,255,255,.35);padding:5px;border-radius:40px}#lang button{min-width:52px;height:44px;border-radius:30px;background:transparent;color:var(--ink);font-weight:800;font-size:18px}#lang button.on{background:#fff;color:#1b998b;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;max-width:1100px;margin:0 auto}
+h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:800;color:var(--acc);text-shadow:3px 3px 0 light-dark(#fff,#0e1630)}
+button{font:inherit;cursor:pointer;border:0}
+#again{width:64px;height:64px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 5px 0 #c73c3a}
+#again:active{transform:translateY(4px);box-shadow:0 1px 0 #c73c3a}
+#again svg{width:34px;height:34px}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+main{display:grid;place-items:center;height:calc(100dvh - 92px);padding:0 14px 14px}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.6vw,18px);width:min(100%,calc((100dvh - 130px)*.78),820px)}
+.card{aspect-ratio:4/5;perspective:900px;background:none;padding:0;border-radius:24px}
+.in{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+.card.open .in{transform:rotateY(180deg)}
+.side{position:absolute;inset:0;border-radius:24px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.back{background:var(--back);border:5px solid #fff}
+.back svg{width:100%;height:100%;display:block}
+.face{transform:rotateY(180deg);background:var(--face);border:5px solid var(--c);container-type:inline-size;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.face svg{width:80%;height:auto}
+.face b{font-size:clamp(13px,15cqi,30px);line-height:1;color:var(--c);font-weight:800;margin-top:-2px}
+.card:not(.open):hover .in{transform:rotate(-2deg) scale(1.03)}
+.wig svg.a{animation:wig .7s ease}
+@keyframes wig{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-8deg) scale(1.08)}45%{transform:rotate(8deg) scale(1.12)}70%{transform:rotate(-4deg) scale(1.05)}}
+#party{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.cf{position:absolute;top:-30px;width:14px;height:20px;border-radius:4px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#done{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.25)}
+#done.on{display:grid}
+#big{width:min(50vw,220px);aspect-ratio:1;border-radius:50%;background:var(--acc);color:#fff;box-shadow:0 10px 0 #c73c3a;display:grid;place-items:center;animation:pulse 1.2s infinite}
+#big svg{width:55%;height:55%}
+@keyframes pulse{50%{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.in{transition:none}.wig svg.a,#big,.cf{animation:none}.cf{display:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Peekaboo!</h1>
+ <div id="lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="uz">UZ</button></div>
+ <button id="again" aria-label="New cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
+</header>
+<main><div id="grid"></div></main>
+<div id="party"></div>
+<div id="done"><button id="big" aria-label="Play again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button></div>
+
+<script>
+{
+const E=(x,y,r=13)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x+2}" cy="${y+2}" r="${r*.55}" fill="#222"/><circle cx="${x+5}" cy="${y-2}" r="${r*.2}" fill="#fff"/>`;
+const smile=(y,w=18)=>`<path d="M${100-w} ${y}q${w} ${w*.8} ${w*2} 0" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round"/>`;
+const cheeks=(y)=>`<circle cx="58" cy="${y}" r="9" fill="#ff8fa3" opacity=".6"/><circle cx="142" cy="${y}" r="9" fill="#ff8fa3" opacity=".6"/>`;
+
+const A=[
+ {n:'Cow',un:"Sigir",us:"Mo-o! Mo-o! Sigir mo deydi!",say:'Moooo! Moooo! The cow says moo!',c:'#6b4f3a',svg:`
+  <path d="M52 62q-18-26-4-38q4 20 18 28z" fill="#e9d8a6"/><path d="M148 62q18-26 4-38q-4 20-18 28z" fill="#e9d8a6"/>
+  <ellipse cx="38" cy="82" rx="24" ry="13" fill="#fff" stroke="#222" stroke-width="4" transform="rotate(-20 38 82)"/><ellipse cx="162" cy="82" rx="24" ry="13" fill="#fff" stroke="#222" stroke-width="4" transform="rotate(20 162 82)"/>
+  <ellipse cx="100" cy="100" rx="58" ry="64" fill="#fff" stroke="#222" stroke-width="4"/>
+  <path d="M60 60q20-10 30 10q-10 18-32 8z" fill="#222"/><path d="M140 110q18-4 16 20q-14 6-20-6z" fill="#222"/>
+  ${E(78,96)}${E(122,96)}
+  <ellipse cx="100" cy="142" rx="44" ry="28" fill="#ffb3c1" stroke="#222" stroke-width="4"/><ellipse cx="85" cy="138" rx="6" ry="8" fill="#222"/><ellipse cx="115" cy="138" rx="6" ry="8" fill="#222"/>`},
+ {n:'Pig',un:"Cho'chqa",us:"Xrr! Xrr! Cho'chqa xrr deydi!",say:'Oink! Oink! The pig says oink!',c:'#e8638a',svg:`
+  <path d="M48 70l-6-44l40 22z" fill="#f78fb3" stroke="#222" stroke-width="4" stroke-linejoin="round"/><path d="M152 70l6-44l-40 22z" fill="#f78fb3" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="100" cy="108" r="66" fill="#ffb3cf" stroke="#222" stroke-width="4"/>
+  ${E(74,92)}${E(126,92)}${cheeks(130)}
+  <ellipse cx="100" cy="128" rx="30" ry="22" fill="#f78fb3" stroke="#222" stroke-width="4"/><ellipse cx="90" cy="128" rx="5" ry="8" fill="#a33"/><ellipse cx="110" cy="128" rx="5" ry="8" fill="#a33"/>
+  ${smile(158,14)}`},
+ {n:'Cat',un:"Mushuk",us:"Miyov! Miyov! Mushuk miyov deydi!",say:'Meow! Meow! The cat says meow!',c:'#f08a24',svg:`
+  <path d="M42 86l4-62l46 34z" fill="#f9a03f" stroke="#222" stroke-width="4" stroke-linejoin="round"/><path d="M158 86l-4-62l-46 34z" fill="#f9a03f" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M54 70l2-30l22 18z" fill="#ffc6d0"/><path d="M146 70l-2-30l-22 18z" fill="#ffc6d0"/>
+  <ellipse cx="100" cy="110" rx="66" ry="60" fill="#f9a03f" stroke="#222" stroke-width="4"/>
+  <path d="M100 52v18M86 54l4 14M114 54l-4 14" stroke="#c8661a" stroke-width="5" stroke-linecap="round"/>
+  ${E(74,104,14)}${E(126,104,14)}
+  <path d="M92 128h16l-8 9z" fill="#ff6f91" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M100 137q-8 12-18 6M100 137q8 12 18 6" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round"/>
+  <path d="M70 130l-40-6M70 138l-40 4M130 130l40-6M130 138l40 4" stroke="#222" stroke-width="3" stroke-linecap="round"/>`},
+ {n:'Dog',un:"Kuchuk",us:"Vov! Vov! Kuchuk vov-vov deydi!",say:'Woof! Woof! The dog says woof woof!',c:'#8a5a2b',svg:`
+  <circle cx="100" cy="104" r="62" fill="#d9a066" stroke="#222" stroke-width="4"/>
+  <path d="M46 60q-26 10-20 70q10 14 26 0q8-40 6-66z" fill="#8a5a2b" stroke="#222" stroke-width="4"/><path d="M154 60q26 10 20 70q-10 14-26 0q-8-40-6-66z" fill="#8a5a2b" stroke="#222" stroke-width="4"/>
+  <circle cx="126" cy="92" r="20" fill="#f3d2a8"/>
+  ${E(78,94)}${E(124,94)}
+  <ellipse cx="100" cy="134" rx="34" ry="24" fill="#f3d2a8"/>
+  <ellipse cx="100" cy="122" rx="14" ry="10" fill="#222"/>
+  <path d="M100 132v10M84 142q16 10 32 0" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round"/>
+  <path d="M94 146q6 22 14 0z" fill="#ff6f91" stroke="#222" stroke-width="3"/>`},
+ {n:'Duck',un:"O'rdak",us:"G'aq! G'aq! O'rdak g'aq-g'aq deydi!",say:'Quack! Quack! The duck says quack!',c:'#e0a800',svg:`
+  <path d="M100 40q8-20 20-14q-10 4-12 18z" fill="#ffd23f" stroke="#222" stroke-width="3"/>
+  <circle cx="100" cy="100" r="64" fill="#ffe14d" stroke="#222" stroke-width="4"/>
+  ${E(76,86)}${E(124,86)}${cheeks(110)}
+  <path d="M62 124q38-20 76 0q-4 18-38 20q-34-2-38-20z" fill="#ff8c1a" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M66 126q34 8 68 0" fill="none" stroke="#222" stroke-width="3"/><circle cx="88" cy="118" r="3" fill="#222"/><circle cx="112" cy="118" r="3" fill="#222"/>`},
+ {n:'Sheep',un:"Qo'y",us:"Me-e! Me-e! Qo'y me deydi!",say:'Baa! Baa! The sheep says baa!',c:'#7a7aa0',svg:`
+  ${[[60,58],[100,44],[140,58],[160,96],[150,138],[118,162],[82,162],[50,138],[40,96]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="28" fill="#fff" stroke="#222" stroke-width="4"/>`).join('')}
+  <circle cx="100" cy="100" r="56" fill="#fff"/>
+  <ellipse cx="54" cy="96" rx="18" ry="10" fill="#555" transform="rotate(25 54 96)"/><ellipse cx="146" cy="96" rx="18" ry="10" fill="#555" transform="rotate(-25 146 96)"/>
+  <ellipse cx="100" cy="112" rx="36" ry="46" fill="#555"/>
+  <path d="M70 72q30-24 60 0q-30-6-60 0z" fill="#fff"/>
+  ${E(86,104,11)}${E(114,104,11)}
+  <path d="M94 136h12" stroke="#222" stroke-width="5" stroke-linecap="round"/>${`<path d="M90 146q10 8 20 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`}`},
+ {n:'Lion',un:"Sher",us:"Rrr! Rrr! Sher o'kiradi!",say:'Roar! Roarrr! The lion says roar!',c:'#c0562b',svg:`
+  ${Array.from({length:14},(_,i)=>{const a=i/14*Math.PI*2,x=100+Math.cos(a)*64,y=104+Math.sin(a)*64;return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="24" fill="#d9662f"/>`}).join('')}
+  <circle cx="100" cy="104" r="66" fill="#d9662f" stroke="#222" stroke-width="4"/>
+  <circle cx="66" cy="62" r="13" fill="#ffc94d" stroke="#222" stroke-width="4"/><circle cx="134" cy="62" r="13" fill="#ffc94d" stroke="#222" stroke-width="4"/>
+  <circle cx="100" cy="106" r="50" fill="#ffc94d" stroke="#222" stroke-width="4"/>
+  ${E(80,96,11)}${E(120,96,11)}
+  <path d="M90 118h20l-10 10z" fill="#6b3a1e" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M100 128q-10 14-20 6M100 128q10 14 20 6" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round"/>`},
+ {n:'Frog',un:"Qurbaqa",us:"Vaq! Vaq! Qurbaqa vaq-vaq deydi!",say:'Ribbit! Ribbit! The frog says ribbit!',c:'#3b9b3b',svg:`
+  <ellipse cx="100" cy="118" rx="76" ry="54" fill="#6cc04a" stroke="#222" stroke-width="4"/>
+  <circle cx="66" cy="66" r="28" fill="#6cc04a" stroke="#222" stroke-width="4"/><circle cx="134" cy="66" r="28" fill="#6cc04a" stroke="#222" stroke-width="4"/>
+  ${E(66,66,18)}${E(134,66,18)}
+  <path d="M50 124q50 40 100 0" fill="#e85d75" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  ${cheeks(112)}<circle cx="92" cy="100" r="3" fill="#222"/><circle cx="108" cy="100" r="3" fill="#222"/>`},
+ {n:'Mouse',un:"Sichqon",us:"Chiy! Chiy! Sichqon chiy-chiy deydi!",say:'Squeak! Squeak! The mouse says squeak!',c:'#7d7d8f',svg:`
+  <circle cx="50" cy="62" r="38" fill="#a8a8b8" stroke="#222" stroke-width="4"/><circle cx="150" cy="62" r="38" fill="#a8a8b8" stroke="#222" stroke-width="4"/>
+  <circle cx="50" cy="62" r="24" fill="#ffc6d0"/><circle cx="150" cy="62" r="24" fill="#ffc6d0"/>
+  <path d="M40 116q0-56 60-56q60 0 60 56q0 46-60 64q-60-18-60-64z" fill="#c4c4d0" stroke="#222" stroke-width="4"/>
+  ${E(78,112,12)}${E(122,112,12)}
+  <circle cx="100" cy="148" r="10" fill="#ff6f91" stroke="#222" stroke-width="3"/>
+  <path d="M84 150l-40-6M84 156l-40 6M116 150l40-6M116 156l40 6" stroke="#222" stroke-width="3" stroke-linecap="round"/>`},
+ {n:'Owl',un:"Boyo'g'li",us:"Uhu! Uhu! Boyo'g'li uhu deydi!",say:'Hoo! Hoo! The owl says hoo hoo!',c:'#6d4c8a',svg:`
+  <path d="M44 60l10-34l26 24zM156 60l-10-34l-26 24z" fill="#8e6bb0" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="100" cy="108" rx="66" ry="70" fill="#8e6bb0" stroke="#222" stroke-width="4"/>
+  <ellipse cx="100" cy="134" rx="40" ry="38" fill="#d9c7ec"/>
+  ${[[86,124],[114,124],[100,140],[86,156],[114,156]].map(([x,y])=>`<path d="M${x-7} ${y}q7 8 14 0" fill="none" stroke="#8e6bb0" stroke-width="4" stroke-linecap="round"/>`).join('')}
+  <circle cx="72" cy="88" r="26" fill="#fff" stroke="#222" stroke-width="4"/><circle cx="128" cy="88" r="26" fill="#fff" stroke="#222" stroke-width="4"/>
+  <circle cx="74" cy="90" r="13" fill="#222"/><circle cx="130" cy="90" r="13" fill="#222"/><circle cx="78" cy="85" r="4" fill="#fff"/><circle cx="134" cy="85" r="4" fill="#fff"/>
+  <path d="M92 104h16l-8 14z" fill="#ffb000" stroke="#222" stroke-width="3" stroke-linejoin="round"/>`},
+ {n:'Chicken',un:"Tovuq",us:"Qo-qo-qo! Tovuq qo-qo deydi!",say:'Cluck! Cluck! The chicken says cluck cluck!',c:'#d64545',svg:`
+  <path d="M84 44q-6-22 10-20q4-14 16-6q14-6 14 10q12 4 2 16z" fill="#e63946" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="100" cy="108" rx="60" ry="66" fill="#fff" stroke="#222" stroke-width="4"/>
+  ${E(78,94)}${E(122,94)}${cheeks(116)}
+  <path d="M84 116l16-10l16 10l-16 14z" fill="#ffb000" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M92 132q8 18 16 0z" fill="#e63946" stroke="#222" stroke-width="3"/>`},
+ {n:'Horse',un:"Ot",us:"I-go-go! I-go-go! Ot kishnaydi!",say:'Neigh! Neigh! The horse says neigh!',c:'#8b5a2b',svg:`
+  <path d="M60 52l4-32l24 26zM140 52l-4-32l-24 26z" fill="#b07040" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M100 40q-24 6-18 30q10-8 18-6q8-2 18 6q6-24-18-30z" fill="#3b2414"/>
+  <path d="M100 44q-48 0-48 56q0 40 14 62h68q14-22 14-62q0-56-48-56z" fill="#b07040" stroke="#222" stroke-width="4"/>
+  <path d="M86 46q14 4 28 0q-6 18-14 22q-8-4-14-22z" fill="#3b2414"/>
+  ${E(76,96)}${E(124,96)}
+  <ellipse cx="100" cy="150" rx="42" ry="28" fill="#e0b088" stroke="#222" stroke-width="4"/><ellipse cx="86" cy="146" rx="5" ry="8" fill="#222"/><ellipse cx="114" cy="146" rx="5" ry="8" fill="#222"/>
+  <path d="M88 162q12 8 24 0" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round"/>`},
+ {n:'Bee',un:"Ari",us:"Bzzz! Bzzz! Ari bzz deydi!",say:'Bzzz! Bzzz! The bee says buzz!',c:'#d4a000',svg:`
+  <ellipse cx="62" cy="62" rx="30" ry="22" fill="#d6f0ff" stroke="#222" stroke-width="4" transform="rotate(-30 62 62)"/><ellipse cx="138" cy="62" rx="30" ry="22" fill="#d6f0ff" stroke="#222" stroke-width="4" transform="rotate(30 138 62)"/>
+  <path d="M86 52q-10-24-24-26M114 52q10-24 24-26" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round"/><circle cx="62" cy="26" r="6" fill="#222"/><circle cx="138" cy="26" r="6" fill="#222"/>
+  <clipPath id="bc"><circle cx="100" cy="110" r="62"/></clipPath>
+  <circle cx="100" cy="110" r="62" fill="#ffd23f"/>
+  <g clip-path="url(#bc)"><rect x="30" y="134" width="140" height="18" fill="#222"/><rect x="30" y="164" width="140" height="18" fill="#222"/></g>
+  <circle cx="100" cy="110" r="62" fill="none" stroke="#222" stroke-width="4"/>
+  ${E(78,96)}${E(122,96)}${cheeks(114)}${smile(116,12)}`},
+ {n:'Monkey',un:"Maymun",us:"U-a-a! U-a-a! Maymun u-a deydi!",say:'Ooh ooh! Ah ah! The monkey says ooh ooh ah ah!',c:'#7a4a24',svg:`
+  <circle cx="38" cy="100" r="24" fill="#8b5a2b" stroke="#222" stroke-width="4"/><circle cx="162" cy="100" r="24" fill="#8b5a2b" stroke="#222" stroke-width="4"/>
+  <circle cx="38" cy="100" r="12" fill="#f3c99a"/><circle cx="162" cy="100" r="12" fill="#f3c99a"/>
+  <circle cx="100" cy="100" r="64" fill="#8b5a2b" stroke="#222" stroke-width="4"/>
+  <path d="M100 70q-14-16-34-6q-14 14-6 34q-8 30 40 50q48-20 40-50q8-20-6-34q-20-10-34 6z" fill="#f3c99a"/>
+  ${E(80,88)}${E(120,88)}
+  <circle cx="94" cy="118" r="3" fill="#222"/><circle cx="106" cy="118" r="3" fill="#222"/>
+  ${smile(132,16)}`},
+ {n:'Elephant',un:"Fil",us:"Tu-tu-u! Fil tu-tu deydi!",say:'Toot toot! The elephant goes toot!',c:'#6c7a8c',svg:`
+  <ellipse cx="44" cy="96" rx="34" ry="46" fill="#a9b6c6" stroke="#222" stroke-width="4"/><ellipse cx="156" cy="96" rx="34" ry="46" fill="#a9b6c6" stroke="#222" stroke-width="4"/>
+  <ellipse cx="44" cy="96" rx="20" ry="30" fill="#ffc6d0"/><ellipse cx="156" cy="96" rx="20" ry="30" fill="#ffc6d0"/>
+  <circle cx="100" cy="92" r="54" fill="#a9b6c6" stroke="#222" stroke-width="4"/>
+  <path d="M86 120q0 40 -10 58q10 8 24 -4q8-26 4-54z" fill="#a9b6c6" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  ${E(80,88,12)}${E(120,88,12)}${cheeks(112)}`},
+ {n:'Bear',un:"Ayiq",us:"Ar-r-r! Ayiq ar-r deydi!",say:'Grrr! Grrr! The bear says grr!',c:'#6b3f1f',svg:`
+  <circle cx="50" cy="54" r="24" fill="#8b5a2b" stroke="#222" stroke-width="4"/><circle cx="150" cy="54" r="24" fill="#8b5a2b" stroke="#222" stroke-width="4"/>
+  <circle cx="50" cy="54" r="12" fill="#d9a066"/><circle cx="150" cy="54" r="12" fill="#d9a066"/>
+  <circle cx="100" cy="106" r="66" fill="#8b5a2b" stroke="#222" stroke-width="4"/>
+  ${E(76,94)}${E(124,94)}
+  <ellipse cx="100" cy="134" rx="32" ry="24" fill="#d9a066"/>
+  <ellipse cx="100" cy="124" rx="13" ry="9" fill="#222"/>
+  <path d="M100 132v8M86 144q14 10 28 0" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round"/>`}
+];
+
+const BACK=`<svg viewBox="0 0 150 200" aria-hidden="true">
+ <rect width="150" height="200" fill="#1b998b"/>
+ ${Array.from({length:24},(_,i)=>`<circle cx="${(i%4)*44+12+((i>>2)%2)*22}" cy="${(i>>2)*36+10}" r="6" fill="#fff" opacity=".18"/>`).join('')}
+ <path d="M52 78q0-28 24-28t24 26q0 14-16 22q-8 4-8 16v6" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+ <circle cx="76" cy="146" r="9" fill="#fff"/>
+</svg>`;
+
+const grid=document.getElementById('grid'),done=document.getElementById('done'),party=document.getElementById('party');
+let S={cards:[],open:[]};
+let ac,voice,L='en';try{L=localStorage.getItem('pk-lang')||'en'}catch(e){}
+const nm=a=>L==='uz'?a.un:a.n,sp=a=>L==='uz'?a.us:a.say;
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function deal(){S={cards:shuffle(A.map((_,i)=>i)).slice(0,9),open:[]};render();save()}
+function render(){
+ grid.innerHTML=S.cards.map((k,i)=>{const a=A[k];return `<button class="card${S.open.includes(i)?' open':''}" data-i="${i}" aria-label="${S.open.includes(i)?nm(a):'Hidden card'}" style="--c:${a.c}">
+  <div class="in"><div class="side back">${BACK}</div><div class="side face"><svg class="a" viewBox="0 0 200 200" aria-hidden="true">${a.svg}</svg><b>${nm(a)}</b></div></div></button>`}).join('');
+ done.classList.remove('on');
+}
+function save(){window.claude?.hot?.snapshot?.(()=>S)}
+
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch(e){}return ac}
+function pop(){const c=audio();if(!c)return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(980,t+.14);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.25);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.3)}
+function tune(){const c=audio();if(!c)return;[523,659,784,1047].forEach((f,i)=>{const t=c.currentTime+i*.13,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.4)})}
+// Uzbek: use an Uzbek voice if the device has one, else a Turkish voice reading a Turkish-spelled version
+const toTr=t=>t.replace(/O['ʻ‘’]/g,'O').replace(/o['ʻ‘’]/g,'o').replace(/G['ʻ‘’]/g,'G').replace(/g['ʻ‘’]/g,'g').replace(/Sh/g,'Ş').replace(/sh/g,'ş').replace(/Ch/g,'Ç').replace(/ch/g,'ç').replace(/[Xx]/g,c=>c=='x'?'h':'H').replace(/[Qq]/g,c=>c=='q'?'k':'K').replace(/['ʻ‘’]/g,'');
+let vl='en-US';
+function pickVoice(){const all=speechSynthesis.getVoices();voice=null;vl='en-US';
+ if(L==='uz'){voice=all.find(v=>/^uz/i.test(v.lang));if(voice)vl=voice.lang;else{voice=all.find(v=>/^tr/i.test(v.lang));vl=voice?voice.lang:'uz-UZ'}}
+ else{const v=all.filter(v=>/^en/i.test(v.lang));voice=v.find(v=>/samantha|female|zira|google us|karen|moira/i.test(v.name))||v[0]}}
+function say(t){try{const s=window.speechSynthesis;if(!s)return;s.cancel();if(!voice)pickVoice();if(/^tr/i.test(vl))t=toTr(t);const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=vl;u.rate=.85;u.pitch=1.3;s.speak(u)}catch(e){}}
+try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+
+function wiggle(btn){btn.classList.remove('wig');void btn.offsetWidth;btn.classList.add('wig')}
+function confetti(){const cols=['#ff5e5b','#1b998b','#ffd23f','#6cc04a','#8e6bb0','#fff'];party.innerHTML=Array.from({length:70},()=>`<i class="cf" style="left:${Math.random()*100}%;background:${cols[Math.random()*6|0]};animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*.8}s"></i>`).join('');setTimeout(()=>party.innerHTML='',4500)}
+
+grid.addEventListener('click',e=>{
+ const b=e.target.closest('.card');if(!b)return;
+ const i=+b.dataset.i,a=A[S.cards[i]];
+ if(!S.open.includes(i)){S.open.push(i);b.classList.add('open');b.setAttribute('aria-label',a.n);pop();save();setTimeout(()=>wiggle(b),350);setTimeout(()=>say(sp(a)),250)}
+ else{wiggle(b);say(sp(a))}
+ if(S.open.length===S.cards.length&&!b.dataset.last){b.dataset.last=1;setTimeout(()=>{tune();confetti();say(L==='uz'?"Barakalla! Hammasini topding! Zo'r!":'Yay! You found them all! Great job!');setTimeout(()=>done.classList.add('on'),1600)},2600)}
+});
+const lb=document.getElementById('lang');
+function setLang(l){L=l;try{localStorage.setItem('pk-lang',l)}catch(e){}voice=null;try{pickVoice()}catch(e){}lb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));grid.querySelectorAll('.card').forEach(b=>{const a=A[S.cards[+b.dataset.i]];b.querySelector('b').textContent=nm(a);if(b.classList.contains('open'))b.setAttribute('aria-label',nm(a))});document.documentElement.lang=l}
+lb.addEventListener('click',e=>{const b=e.target.closest('button');if(b){setLang(b.dataset.l);say(L==='uz'?'Salom!':'Hello!')}});
+setLang(L);
+const again=()=>{audio();pop();party.innerHTML='';deal()};
+document.getElementById('again').addEventListener('click',again);
+document.getElementById('big').addEventListener('click',again);
+
+function start(d){if(d&&Array.isArray(d.cards)&&d.cards.length===9&&d.cards.every(k=>A[k])){S={cards:d.cards,open:(d.open||[]).filter(i=>i>=0&&i<9)};render();save()}else deal()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>/* GitHub Pages site: always play inside the main page, which has the home and full-screen buttons */
+if(window.top===window.self){var n=location.pathname.replace(/\/(index\.html)?$/,'').split('/').pop();location.replace('../#'+n)}</script>
+</body>
+</html>
