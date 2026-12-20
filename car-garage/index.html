@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Car garage</title>
-<meta name="claude:search" content="A toy car garage with three tiny car games for small children who can't read yet. Drag a car along a winding road to collect stars and beep at animals, scrub a muddy car clean and build your own car with colors and wheels, and tap fast to win a race and a golden trophy. Big pictures, friendly voice in English, Russian or Uzbek, and no way to lose.">
+<meta name="claude:search" content="A toy car garage with three tiny car games for small children who can't read yet. Drag a car along a winding road to collect stars and beep at animals, turn a big steering wheel to drive down a road, scrub a muddy car clean and build your own car with colors and wheels, and tap fast to win a race and a golden trophy. Big pictures, friendly voice in English, Russian or Uzbek, and no way to lose.">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden}
@@ -19,6 +19,9 @@ body.road #sun,body.road .cloud,body.wash #sun,body.wash .cloud{display:none}
 body.wash{background:#bfe3f2;background-image:linear-gradient(90deg,rgba(255,255,255,.35) 2px,transparent 2px),linear-gradient(rgba(255,255,255,.35) 2px,transparent 2px);background-size:56px 56px}
 body.wash #ground{height:20%;border-radius:0;left:0;right:0;background:#9aa5b1;box-shadow:inset 0 10px 0 #b3bcc6}
 body.track #ground{height:64%}
+body.steer #ground{height:100%;border-radius:0;left:0;right:0;box-shadow:none;background:#86d353}
+body.steer #sun,body.steer .cloud{display:none}
+.lane{position:absolute;top:0;bottom:0;width:8px;margin-left:-4px;background:repeating-linear-gradient(#fff 0 44px,transparent 44px 88px)}
 #stage{position:fixed;inset:0}
 .sp{position:absolute;left:0;top:0}
 .in{width:100%;height:100%}
@@ -29,13 +32,13 @@ body.track #ground{height:64%}
 body.menu #menu{display:flex}
 #bigCar{width:min(40vmin,300px);height:min(28vmin,211px);cursor:pointer}
 #bigCar .in{animation:bob 1.4s ease-in-out infinite}
-#tiles{display:flex;gap:clamp(14px,3vw,32px)}
-#tiles button{width:min(26vw,34vh,250px);aspect-ratio:1;border:6px solid #fff;border-radius:34px;background:var(--c);box-shadow:0 9px 0 var(--d);padding:0;cursor:pointer;transition:transform .15s;overflow:hidden}
+#tiles{display:grid;grid-template-columns:repeat(4,auto);gap:clamp(12px,2.6vw,28px)}
+#tiles button{width:min(20vw,34vh,230px);aspect-ratio:1;border:6px solid #fff;border-radius:34px;background:var(--c);box-shadow:0 9px 0 var(--d);padding:0;cursor:pointer;transition:transform .15s;overflow:hidden}
 #tiles button:hover{transform:rotate(-2deg) scale(1.03)}
 #tiles button:active{transform:translateY(7px);box-shadow:0 2px 0 var(--d)}
 #tiles button:focus-visible{outline:5px solid #fff;outline-offset:4px}
 #tiles svg{width:100%;height:100%;display:block}
-@media (max-aspect-ratio:1/1){#tiles{flex-direction:column}#tiles button{width:min(58vw,19vh,230px)}#bigCar{width:min(56vw,300px);height:min(15vh,211px)}}
+@media (max-aspect-ratio:1/1){#tiles{grid-template-columns:repeat(2,auto)}#tiles button{width:min(40vw,24vh,230px)}#bigCar{width:min(56vw,300px);height:min(15vh,211px)}}
 
 /* top buttons */
 .ui{position:fixed;top:max(12px,env(safe-area-inset-top));height:60px;border:0;border-radius:20px;background:#fff;font:inherit;font-size:20px;font-weight:700;color:#7a4a12;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 5px 0 rgba(0,0,0,.18);cursor:pointer;z-index:20}
@@ -105,6 +108,7 @@ body.build #pal{display:flex}
  <div id="bigCar" role="button" aria-label="My car"><div class="in"></div></div>
  <div id="tiles">
   <button data-g="drive" aria-label="Drive on the road" style="--c:#6cc04a;--d:#4a8f2e"></button>
+  <button data-g="steer" aria-label="Drive with the steering wheel" style="--c:#a66bff;--d:#7d4fd1"></button>
   <button data-g="wash" aria-label="Car wash and build" style="--c:#4cc9f0;--d:#2a8fb0"></button>
   <button data-g="race" aria-label="Car race" style="--c:#ff8c1a;--d:#c46600"></button>
  </div>
@@ -173,10 +177,25 @@ function light(n){const on=['#ff3b3b','#ffd23f','#3cc46a'],off=['#5a2a2a','#5a52
 const SPONGE=`<svg viewBox="0 0 100 80" aria-hidden="true"><rect x="6" y="12" width="88" height="58" rx="16" fill="#ffd93b" stroke="#222" stroke-width="4"/><rect x="6" y="48" width="88" height="22" rx="10" fill="#3cc46a" stroke="#222" stroke-width="4"/><circle cx="28" cy="30" r="5" fill="#e8b81a"/><circle cx="52" cy="26" r="4" fill="#e8b81a"/><circle cx="72" cy="34" r="5" fill="#e8b81a"/><circle cx="20" cy="6" r="7" fill="#fff" stroke="#bfe0ff" stroke-width="2"/><circle cx="76" cy="8" r="6" fill="#fff" stroke="#bfe0ff" stroke-width="2"/></svg>`;
 const SHOWER=`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M70 6q24 0 24 24v8" fill="none" stroke="#222" stroke-width="13" stroke-linecap="round"/><path d="M70 6q24 0 24 24v8" fill="none" stroke="#c9d1d9" stroke-width="7" stroke-linecap="round"/><path d="M14 48q0-22 36-22t36 22z" fill="#2f8cff" stroke="#222" stroke-width="4" stroke-linejoin="round"/><rect x="10" y="46" width="80" height="10" rx="5" fill="#9fd4ff" stroke="#222" stroke-width="4"/><g fill="#4cc9f0" stroke="#1f7fb0" stroke-width="2">${[20,36,52,68,84].map((x,i)=>`<path d="M${x} ${68+(i%2)*8}q-5 8 0 12q5-4 0-12z"/>`).join('')}</g></svg>`;
 
+function carTop(o={}){const c=o.c||'#ff3b3b',d=shade(c,.72);
+ return `<svg viewBox="-4 -8 108 176" aria-hidden="true">${o.t==='spoiler'?`<rect x="0" y="146" width="100" height="14" rx="6" fill="${d}" stroke="#222" stroke-width="3"/>`:''}
+ <g fill="#2b2b2b" stroke="#111" stroke-width="2.5">${o.w==='big'?'<rect x="-2" y="20" width="20" height="38" rx="6"/><rect x="82" y="20" width="20" height="38" rx="6"/><rect x="-2" y="100" width="20" height="38" rx="6"/><rect x="82" y="100" width="20" height="38" rx="6"/>':'<rect x="2" y="24" width="15" height="30" rx="5"/><rect x="83" y="24" width="15" height="30" rx="5"/><rect x="2" y="104" width="15" height="30" rx="5"/><rect x="83" y="104" width="15" height="30" rx="5"/>'}</g>
+ <rect x="10" y="4" width="80" height="150" rx="26" fill="${c}" stroke="#222" stroke-width="3.5"/>
+ <ellipse cx="25" cy="13" rx="8" ry="5" fill="#fff59a" stroke="#222" stroke-width="2"/><ellipse cx="75" cy="13" rx="8" ry="5" fill="#fff59a" stroke="#222" stroke-width="2"/>
+ <rect x="16" y="146" width="14" height="6" rx="3" fill="#ff4d4d" stroke="#222" stroke-width="2"/><rect x="70" y="146" width="14" height="6" rx="3" fill="#ff4d4d" stroke="#222" stroke-width="2"/>
+ <path d="M20 54Q50 40 80 54L74 76H26Z" fill="#bfe9ff" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+ <circle cx="42" cy="62" r="4" fill="#b9783f" stroke="#222" stroke-width="1.5"/><circle cx="58" cy="62" r="4" fill="#b9783f" stroke="#222" stroke-width="1.5"/><circle cx="50" cy="68" r="8" fill="#b9783f" stroke="#222" stroke-width="2"/>
+ <path d="M24 120H76L80 134Q50 142 20 134Z" fill="#bfe9ff" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+ <rect x="24" y="76" width="52" height="44" rx="10" fill="${d}" stroke="#222" stroke-width="3"/>
+ ${o.t==='siren'?'<g class="siren"><rect x="30" y="90" width="20" height="14" rx="4" fill="#ff3b3b" stroke="#222" stroke-width="2.5"/><rect x="50" y="90" width="20" height="14" rx="4" fill="#2f8cff" stroke="#222" stroke-width="2.5"/></g>':`<circle cx="50" cy="98" r="12" fill="#fff" stroke="#222" stroke-width="2.5"/><path d="${starPath(50,98,9,4)}" fill="#ffd23f" stroke="#222" stroke-width="1.5" stroke-linejoin="round"/>`}
+ <path d="M18 30Q20 20 30 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/></svg>`}
+function wheelBig(c){return `<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="96" fill="rgba(0,0,0,.15)" cy="6"/><path d="M-70 10Q-40 20-28 20M70 10Q40 20 28 20M0 30V78" stroke="#222" stroke-width="30" stroke-linecap="round"/><path d="M-70 10Q-40 20-28 20M70 10Q40 20 28 20M0 30V78" stroke="#5b6068" stroke-width="22" stroke-linecap="round"/><circle r="82" fill="none" stroke="#222" stroke-width="30"/><circle r="82" fill="none" stroke="#3d4249" stroke-width="22"/><path d="M-70-40A82 82 0 0 1 70-40" fill="none" stroke="#6b7280" stroke-width="5" stroke-linecap="round"/><rect x="-9" y="-100" width="18" height="30" rx="6" fill="#ffd23f" stroke="#222" stroke-width="3"/><circle r="34" fill="${c}" stroke="#222" stroke-width="4"/><path d="${starPath(0,2,22,9)}" fill="#fff" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/></svg>`}
+
 /* menu tiles */
 const tileSVG={
  drive:`<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M-10 168C40 168 40 108 100 118S160 70 210 70" fill="none" stroke="#fff" stroke-width="50"/><path d="M-10 168C40 168 40 108 100 118S160 70 210 70" fill="none" stroke="#5b6068" stroke-width="40"/><path d="M-10 168C40 168 40 108 100 118S160 70 210 70" fill="none" stroke="#ffd23f" stroke-width="4" stroke-dasharray="14 12"/><g transform="translate(112 16) scale(.32)">${strip(STAR)}</g><g transform="translate(24 36) scale(.5)">${strip(car({c:'#ff3b3b'}))}</g><g transform="translate(148 120) scale(.36)">${strip(ANIMALS.duck)}</g></svg>`,
  wash:`<svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(18 62) scale(.66)">${strip(car({c:'#ffd23f'}))}</g><path d="M40 112q10-10 18 0M96 100q8-12 18-2M134 118q8-8 14 2" fill="#8a5a2b" stroke="#8a5a2b" stroke-width="10" stroke-linecap="round"/>${[[52,60,11],[74,44,8],[150,52,13],[124,36,7],[170,82,8]].map(b=>`<circle cx="${b[0]}" cy="${b[1]}" r="${b[2]}" fill="#fff" stroke="#bfe0ff" stroke-width="2.5"/>`).join('')}<g transform="translate(118 140) scale(.6) rotate(-12)">${strip(SPONGE)}</g></svg>`,
+ steer:`<svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(70 6) scale(.36)">${strip(carTop({c:'#ffd23f'}))}</g><g transform="translate(100 132) scale(.62)">${strip(wheelBig('#ff3b3b'))}</g></svg>`,
  race:`<svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(40 14) scale(.75)">${strip(TROPHY)}</g><rect x="150" y="40" width="8" height="140" fill="#fff" stroke="#222" stroke-width="2"/><g transform="translate(158 40)">${[0,1,2,3].map(r=>[0,1,2].map(cl=>`<rect x="${cl*12}" y="${r*11}" width="12" height="11" fill="${(r+cl)%2?'#fff':'#222'}"/>`).join('')).join('')}</g><path d="M10 176h34M20 160h24" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`
 };
 document.querySelectorAll('#tiles button').forEach(b=>b.innerHTML=tileSVG[b.dataset.g]);
@@ -210,9 +229,9 @@ function engine(on,sp=0){if(!ac)return;try{if(!eng){if(!on)return;const o=ac.cre
 
 /* ---------- voice: English, Russian, Uzbek (Turkish voice if there is no Uzbek one), off ---------- */
 const LANGS=[
- {k:'EN',l:'en',hi:'Hello!',menu:'Car garage! Pick a game!',drive:'Drive the car on the road!',wash:'Oh no, the car is muddy! Wash it!',rinse:'Now rinse it with water!',clean:'Sparkly clean!',build:'Make your own car!',go:'Let\'s go! Beep beep!',race:'Tap, tap, tap! Go fast!',start:'Go!',win:'You win! You are the champion!',home:'You made it home!',yay:'Yay!',good:'Great job!',wow:'Wow! Amazing!',cool:'Cool!',beep:'Beep beep! Hello,',cow:'cow!',sheep:'sheep!',duck:'duck!',cat:'kitty!',col:['Red!','Blue!','Yellow!','Green!','Orange!','Purple!','Pink!','White!']},
- {k:'RU',l:'ru',hi:'Привет!',menu:'Гараж! Выбери игру!',drive:'Веди машинку по дороге!',wash:'Ой, машинка грязная! Помой её!',rinse:'Теперь смой водой!',clean:'Чистая и блестящая!',build:'Собери свою машинку!',go:'Поехали! Би-би!',race:'Жми, жми, жми! Быстрее!',start:'Марш!',win:'Ты победил! Ты чемпион!',home:'Приехали домой!',yay:'Ура!',good:'Молодец!',wow:'Ух ты! Здорово!',cool:'Класс!',beep:'Би-би! Привет,',cow:'коровка!',sheep:'овечка!',duck:'уточка!',cat:'котик!',col:['Красная!','Синяя!','Жёлтая!','Зелёная!','Оранжевая!','Фиолетовая!','Розовая!','Белая!']},
- {k:'UZ',l:'uz',hi:'Salom!',menu:'Mashinalar garaji! O‘yinni tanla!',drive:'Mashinani yo‘ldan haydab bor!',wash:'Voy, mashina kir bo‘libdi! Uni yuv!',rinse:'Endi suv bilan chay!',clean:'Top-toza, yaltiroq!',build:'O‘z mashinangni yasa!',go:'Ketdik! Bip-bip!',race:'Bos, bos, bos! Tezroq!',start:'Boshladik!',win:'Sen yutding! Sen chempionsan!',home:'Uyga yetib keldik!',yay:'Ura!',good:'Barakalla!',wow:'Voy! Ajoyib!',cool:'Zo‘r!',beep:'Bip-bip! Salom,',cow:'sigir!',sheep:'qo‘zichoq!',duck:'o‘rdak!',cat:'mushuk!',col:['Qizil!','Ko‘k!','Sariq!','Yashil!','To‘q sariq!','Binafsha!','Pushti!','Oq!']},
+ {k:'EN',l:'en',hi:'Hello!',menu:'Car garage! Pick a game!',drive:'Drive the car on the road!',steer:'Turn the wheel and drive!',wash:'Oh no, the car is muddy! Wash it!',rinse:'Now rinse it with water!',clean:'Sparkly clean!',build:'Make your own car!',go:'Let\'s go! Beep beep!',race:'Tap, tap, tap! Go fast!',start:'Go!',win:'You win! You are the champion!',home:'You made it home!',yay:'Yay!',good:'Great job!',wow:'Wow! Amazing!',cool:'Cool!',beep:'Beep beep! Hello,',cow:'cow!',sheep:'sheep!',duck:'duck!',cat:'kitty!',col:['Red!','Blue!','Yellow!','Green!','Orange!','Purple!','Pink!','White!']},
+ {k:'RU',l:'ru',hi:'Привет!',menu:'Гараж! Выбери игру!',drive:'Веди машинку по дороге!',steer:'Крути руль и езжай!',wash:'Ой, машинка грязная! Помой её!',rinse:'Теперь смой водой!',clean:'Чистая и блестящая!',build:'Собери свою машинку!',go:'Поехали! Би-би!',race:'Жми, жми, жми! Быстрее!',start:'Марш!',win:'Ты победил! Ты чемпион!',home:'Приехали домой!',yay:'Ура!',good:'Молодец!',wow:'Ух ты! Здорово!',cool:'Класс!',beep:'Би-би! Привет,',cow:'коровка!',sheep:'овечка!',duck:'уточка!',cat:'котик!',col:['Красная!','Синяя!','Жёлтая!','Зелёная!','Оранжевая!','Фиолетовая!','Розовая!','Белая!']},
+ {k:'UZ',l:'uz',hi:'Salom!',menu:'Mashinalar garaji! O‘yinni tanla!',drive:'Mashinani yo‘ldan haydab bor!',steer:'Rulni bur va hayda!',wash:'Voy, mashina kir bo‘libdi! Uni yuv!',rinse:'Endi suv bilan chay!',clean:'Top-toza, yaltiroq!',build:'O‘z mashinangni yasa!',go:'Ketdik! Bip-bip!',race:'Bos, bos, bos! Tezroq!',start:'Boshladik!',win:'Sen yutding! Sen chempionsan!',home:'Uyga yetib keldik!',yay:'Ura!',good:'Barakalla!',wow:'Voy! Ajoyib!',cool:'Zo‘r!',beep:'Bip-bip! Salom,',cow:'sigir!',sheep:'qo‘zichoq!',duck:'o‘rdak!',cat:'mushuk!',col:['Qizil!','Ko‘k!','Sariq!','Yashil!','To‘q sariq!','Binafsha!','Pushti!','Oq!']},
  {k:'—',l:null}];
 let lang=0;
 try{const v=localStorage.getItem('carLang');lang=v!=null?+v:/^ru/i.test(navigator.language)?1:/^uz/i.test(navigator.language)?2:0}catch(e){}
@@ -452,8 +471,56 @@ const Race={
  stop(){this.gen++;engine(false);document.body.classList.remove('track');$('#stars').classList.remove('on')}
 };
 
+/* ================= game 4: drive with a big steering wheel ================= */
+const Steer={
+ gen:0,
+ start(){document.body.classList.add('steer');$('#stars').classList.add('on');this.build();speak('steer')},
+ build(){this.gen++;stage.innerHTML='';noHint();this.items=[];this.steer=0;this.grab=false;this.idle=0;this.off=0;this.next=.6;this.nextA=2;this.nextB=0;this.n=0;
+  this.road=sprite('',10);this.road.style.background='#5b6068';this.road.style.borderLeft=this.road.style.borderRight='8px solid #fff';
+  this.road.innerHTML='<div class="lane"></div><div class="lane"></div>';
+  this.car=sprite(`<div class="in">${carTop(mine)}</div>`,10);this.car.style.zIndex=4;
+  this.wh=sprite(`<div class="in">${wheelBig(mine.c)}</div>`,10);this.wh.style.zIndex=6;this.wh.style.cursor='grab';
+  this.layout()},
+ layout(){const W=innerWidth,H=innerHeight;this.rw=Math.min(W*.78,560);this.rl=(W-this.rw)/2;
+  this.cw=Math.min(this.rw*.2,H*.11,96);this.ch=this.cw*176/108;this.ws=Math.min(W*.46,H*.3,250);
+  this.wx=W/2;this.wy=H-this.ws/2-10;this.cy=Math.min(H*.6,this.wy-this.ws/2-this.ch*.55);
+  size(this.road,this.rw,H);at(this.road,this.rl,0);this.road.querySelectorAll('.lane').forEach((l,i)=>l.style.left=(this.rw-16)*(i+1)/3+'px');
+  size(this.car,this.cw,this.ch);size(this.wh,this.ws);this.side=this.rl;this.sp=H*.38;
+  if(this.x==null)this.x=W/2;this.clampX();this.place()},
+ clampX(){const a=this.rl+8+this.cw*.55,b=this.rl+this.rw-8-this.cw*.55;this.x=Math.max(a,Math.min(b,this.x))},
+ place(){at(this.car,this.x-this.cw/2,this.cy-this.ch/2,` rotate(${(this.steer*.18).toFixed(1)}deg)`);at(this.wh,this.wx-this.ws/2,this.wy-this.ws/2,` rotate(${this.steer.toFixed(1)}deg)`)},
+ ang(e){return Math.atan2(e.clientY-this.wy,e.clientX-this.wx)},
+ down(e){this.idle=0;noHint();const d=Math.hypot(e.clientX-this.wx,e.clientY-this.wy);
+  if(d<this.ws*.2){honk();restart(this.wh.firstChild,'jiggle');const a=this.items.filter(i=>i.k&&i.y>0&&i.y<innerHeight).sort((p,q)=>Math.abs(p.y-this.cy)-Math.abs(q.y-this.cy))[0];if(a){restart(a.el,'hop');CALL[a.k]();speak('beep',a.k)}return}
+  this.grab=true;this.la=this.ang(e);this.gx=e.clientX},
+ move(e){if(!this.grab)return;this.idle=0;let a=this.ang(e),d=a-this.la;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;this.la=a;
+  // far from the wheel, a sideways swipe also steers (easier for small hands)
+  const far=Math.hypot(e.clientX-this.wx,e.clientY-this.wy)>this.ws*.9;const dd=far?(e.clientX-this.gx)*.6:d*180/Math.PI;this.gx=e.clientX;
+  this.steer=Math.max(-130,Math.min(130,this.steer+dd))},
+ up(){this.grab=false},
+ tick(dt){const W=innerWidth,H=innerHeight;this.idle+=dt;
+  if(!this.grab)this.steer*=Math.exp(-2.5*dt);
+  this.x+=this.steer/130*W*.75*dt;this.clampX();
+  this.off=(this.off+this.sp*dt)%88;this.road.querySelectorAll('.lane').forEach(l=>l.style.backgroundPosition=`0 ${this.off}px`);
+  // stars in the road: every third one comes right where the car is
+  if((this.next-=dt)<=0){this.next=rnd(.9,1.4);this.n++;const s=this.cw*.85,x=this.n%3===0?this.x:rnd(this.rl+s,this.rl+this.rw-s),el=sprite(`<div class="in twk">${STAR}</div>`,s);this.items.push({el,x,y:-s,s})}
+  // animals and bushes on the grass
+  const sideOK=this.side>56;
+  if(sideOK&&(this.nextA-=dt)<=0){this.nextA=rnd(2.6,3.8);const k=AN_KEYS[Math.random()*4|0],s=Math.min(this.side*.8,110),left=Math.random()<.5,el=sprite(`<div class="in">${ANIMALS[k]}</div>`,s);this.items.push({el,k,x:left?this.side/2:W-this.side/2,y:-s,s})}
+  if(sideOK&&(this.nextB-=dt)<=0){this.nextB=rnd(.5,1);const s=Math.min(this.side*.5,60),c=COLS[Math.random()*7|0],el=sprite(`<svg viewBox="-20 -20 40 40"><circle r="16" fill="#5fae3a"/><circle cx="-8" cy="-4" r="11" fill="#6cc04a"/><circle cx="8" cy="-2" r="11" fill="#6cc04a"/><circle cx="2" cy="-8" r="4" fill="${c}"/></svg>`,s);el.style.zIndex=0;this.items.push({el,bush:1,x:Math.random()<.5?rnd(s/2,this.side-s/2):W-rnd(s/2,this.side-s/2),y:-s,s})}
+  for(const it of this.items){it.y+=this.sp*dt;at(it.el,it.x-it.s/2,it.y-it.s/2);
+   if(!it.k&&!it.bush&&!it.got&&Math.abs(it.y-this.cy)<this.ch*.55&&Math.abs(it.x-this.x)<this.cw*.75){it.got=true;burst(it.x,it.y);chime();it.el.remove();if(!addStar()&&Math.random()<.3)speak(Math.random()<.5?'yay':'good')}
+   if(it.k&&!it.hi&&it.y>this.cy){it.hi=true;restart(it.el,'hop');CALL[it.k]()}
+   if(it.y>H+it.s)it.gone=true}
+  this.items=this.items.filter(i=>i.got||i.gone?(i.el.remove(),false):true);
+  engine(true,.35+Math.abs(this.steer)/400);this.place();
+  if(this.idle>4&&!this.grab)hint(this.wx-this.ws*.38,this.wy-this.ws*.32,'rub');else if(this.idle<=4)noHint()},
+ resize(){this.layout()},
+ stop(){this.gen++;engine(false);document.body.classList.remove('steer');$('#stars').classList.remove('on')}
+};
+
 /* ---------- scenes ---------- */
-const GAMES={drive:Drive,wash:Wash,race:Race};
+const GAMES={drive:Drive,steer:Steer,wash:Wash,race:Race};
 let cur=null;
 function open(name){audio();if(cur&&cur.stop)cur.stop();stage.innerHTML='';noHint();engine(false);stars=0;drawStars();
  cur=GAMES[name]||null;document.body.classList.toggle('menu',!cur);if(cur)cur.start();else drawBig()}
