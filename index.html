@@ -133,9 +133,9 @@ a:nth-child(even) svg{animation:bob 2.4s ease-in-out .6s infinite}
 // tiny "pop" on tap so it feels alive; the browser then opens the game
 document.getElementById('g').addEventListener('pointerdown',()=>{try{const c=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)()),t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(980,t+.12);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.22)}catch(e){}});
 
-const play=document.getElementById('play'),fsBtn=document.getElementById('fsBtn'),de=document.documentElement;
-function openGame(name,push){play.src=name+'/?in=1';document.body.classList.add('playing');if(push)history.pushState({g:name},'','#'+name)}
-function closeGame(){document.body.classList.remove('playing');play.src='about:blank'}
+let play=document.getElementById('play');const fsBtn=document.getElementById('fsBtn'),de=document.documentElement;
+function openGame(name,push){const f=document.createElement('iframe');f.id='play';f.title='Game';f.allow='fullscreen; autoplay';f.src=name+'/?in=1';play.replaceWith(f);play=f;document.body.classList.add('playing');if(push)history.pushState({g:name},'','#'+name)}
+function closeGame(){document.body.classList.remove('playing');const f=document.createElement('iframe');f.id='play';f.title='Game';play.replaceWith(f);play=f}
 document.getElementById('g').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();openGame(a.getAttribute('href').replace(/\/$/,''),true)});
 // Home goes back in history, so the phone's back button and our home button do the same thing
 document.getElementById('homeBtn').addEventListener('click',()=>{if(history.state&&history.state.g)history.back();else{closeGame();history.replaceState(null,'',location.pathname)}});
