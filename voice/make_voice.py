@@ -14,8 +14,11 @@ VOICES = {
     "ru": ("ru-RU-SvetlanaNeural", "-8%", "+0Hz"),
     "uz": ("uz-UZ-MadinaNeural", "-8%", "+0Hz"),
 }
+# a voice for phrases the main one keeps refusing (the ru-RU service drops many requests)
+SPARE = {"ru": ("en-US-AvaMultilingualNeural", "-8%", "+0Hz")}
 PROXY = os.environ.get("HTTPS_PROXY") or None
-TRIES, ROUNDS = 1, 12
+TRIES = 1
+ROUNDS = int(os.environ.get("ROUNDS", 6))
 VERSION = "1"  # bump to remake every file
 
 
@@ -39,8 +42,8 @@ def tts_text(lang, t):
     return t
 
 
-async def make(lang, text, out):
-    voice, rate, pitch = VOICES[lang]
+async def make(lang, text, out, spare=False):
+    voice, rate, pitch = (SPARE if spare else VOICES)[lang]
     with tempfile.TemporaryDirectory() as d:
         raw = os.path.join(d, "raw.mp3")
         for attempt in range(TRIES):
@@ -91,6 +94,9 @@ async def main():
         print("round", rnd + 1, "left", len(todo), flush=True)
         for lang, t, out in todo:
             await make(lang, t, out)
+    for lang, t, out in jobs:
+        if not os.path.exists(out) and lang in SPARE:
+            await make(lang, t, out, spare=True)
     # only list clips that really exist (a phrase that failed is read by the device's voice)
     have = lambda l, h: os.path.exists(os.path.join(ROOT, l, h + ".mp3"))
     index = {l: [h for h in hs if have(l, h)] for l, hs in index.items()}
