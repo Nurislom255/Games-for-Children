@@ -94,7 +94,7 @@ svg{display:block}
 <section id="play" class="view" aria-label="Coloring">
   <div id="tools">
     <button class="tb" id="bhome" aria-label="All pictures"><svg viewBox="0 0 24 24" fill="#f97316"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg></button>
-    <button id="example" aria-label="Example: color it like this"></button>
+    <button id="example" aria-label="Example picture"></button>
     <button class="tb" id="bundo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="#3b82f6"><path d="M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A7.9 7.9 0 0 1 20.1 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z"/></svg></button>
     <button class="tb" id="bclear" aria-label="Start this picture again"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1.5 12h-11z" fill="#a855f7"/><path d="M8 9c0-3 1.5-5 4-5s4 2 4 5" fill="none" stroke="#a855f7" stroke-width="2.4"/><circle cx="9" cy="2.8" r="1.6" fill="#60a5fa"/><circle cx="15.5" cy="2" r="1.2" fill="#60a5fa"/></svg></button>
   </div>
@@ -449,7 +449,8 @@ const TPL={"cat": "bnrooooo", "house": "bywgnrynbb", "fish": "bygwwooow", "flowe
 const LET='roygbpkndw';
 PICS.forEach(p=>{const t=TPL[p.id];if(!t||t.length!==p.r.length)console.warn('template',p.id);p.t={};p.r.forEach(([id],i)=>p.t[id]=LET.indexOf(t[i]))});
 const want=(p,id)=>COLORS[p.t[id]].c;
-const ok=(p,id)=>p.t[id]===9||S.fills[p.id]?.[id]===want(p,id);
+// The example is only a suggestion: any colour counts. White parts of the example may stay white.
+const ok=(p,id)=>p.t[id]===9||!!S.fills[p.id]?.[id];
 const tplFills=p=>Object.fromEntries(p.r.map(([id])=>[id,want(p,id)]));
 const $=i=>document.getElementById(i);
 let S={pic:null,fills:{},lang:null,color:0};
@@ -582,12 +583,11 @@ $('paper').addEventListener('pointerdown',e=>{
   const r=e.target.closest('.r');if(!r)return;
   e.preventDefault();
   const p=PICS[S.pic],id=r.dataset.id,col=COLORS[S.color].c;
-  if(col!==want(p,id)){hint(p,id);return}
   const f=S.fills[p.id]=S.fills[p.id]||{};
   const was=isDone(p);
   undo.push([id,f[id]]);if(undo.length>60)undo.shift();
   f[id]=col;r.setAttribute('fill',col);save();
-  splash();
+  splash();if(col===want(p,id))tone(1047,.12,.25,'triangle',.18);
   const svg=$('pic'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
   const q=pt.matrixTransform(svg.getScreenCTM().inverse());sparkle(q.x,q.y,col);
   if(!was&&isDone(p))celebrate();
