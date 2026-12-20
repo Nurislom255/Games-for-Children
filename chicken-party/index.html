@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Chicken party</title>
+<meta name="claude:search" content="A farmyard party of three tiny chicken games for small children who can't read yet. Catch eggs a hen drops in a basket, tap fast to make a chicken win a race, and tap baby chicks peeking out of hay bales. Big pictures, friendly voice in English, Russian or Uzbek, stars and confetti, and no way to lose.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:system-ui,sans-serif;background:linear-gradient(#6ccbff,#c8eeff 62%);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none;cursor:default}
+#sun{position:fixed;right:16%;top:5%;width:13vmin;height:13vmin;border-radius:50%;background:#ffd23f;box-shadow:0 0 0 2vmin rgba(255,210,63,.35)}
+.cloud{position:fixed;height:6vmin;border-radius:99px;background:#fff;opacity:.85}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:7vmin;height:7vmin;left:18%;top:-3.5vmin}.cloud::after{width:5vmin;height:5vmin;left:50%;top:-2.4vmin}
+#ground{position:fixed;left:-6%;right:-6%;bottom:0;height:24%;background:#7ccf4a;border-radius:50% 50% 0 0/50px 50px 0 0;box-shadow:inset 0 12px 0 #95dd66;transition:height .5s}
+body.race #ground,body.hay #ground{height:54%}
+#stage{position:fixed;inset:0}
+.sp{position:absolute;left:0;top:0}
+.in{width:100%;height:100%}
+.sp svg,.in svg{width:100%;height:100%;display:block;overflow:visible}
+
+/* menu */
+#menu{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2vmin;padding:76px 16px 16px}
+body.menu #menu{display:flex}
+#bigHen{width:min(30vmin,220px);height:min(30vmin,220px);cursor:pointer}
+#bigHen .in{animation:bob 1.6s ease-in-out infinite}
+#tiles{display:flex;gap:clamp(14px,3vw,32px)}
+#tiles button{width:min(26vw,34vh,250px);aspect-ratio:1;border:6px solid #fff;border-radius:34px;background:var(--c);box-shadow:0 9px 0 var(--d);padding:0;cursor:pointer;transition:transform .15s}
+#tiles button:hover{transform:rotate(-2deg) scale(1.03)}
+#tiles button:active{transform:translateY(7px);box-shadow:0 2px 0 var(--d)}
+#tiles button:focus-visible{outline:5px solid #fff;outline-offset:4px}
+#tiles svg{width:100%;height:100%;display:block}
+@media (max-aspect-ratio:1/1){#tiles{flex-direction:column}#tiles button{width:min(58vw,19vh,230px)}#bigHen{width:min(17vh,200px);height:min(17vh,200px)}}
+
+/* top buttons */
+.ui{position:fixed;top:max(12px,env(safe-area-inset-top));height:60px;border:0;border-radius:20px;background:#fff;font:inherit;font-size:20px;font-weight:700;color:#7a4a12;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 5px 0 rgba(0,0,0,.18);cursor:pointer;z-index:20}
+.ui:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.ui:focus-visible{outline:5px solid #ff8c1a;outline-offset:3px}
+#lang{left:12px;min-width:96px;padding:0 16px}#lang svg{width:26px;height:26px}
+#back{right:12px;width:64px;height:64px;border-radius:50%;display:none}#back svg{width:44px;height:44px}
+body:not(.menu) #back{display:flex}
+#stars{position:fixed;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:2px;z-index:15;pointer-events:none}
+#stars.on{display:flex}
+#stars svg{width:clamp(22px,4.2vw,40px);height:clamp(22px,4.2vw,40px);transition:transform .3s}
+#stars svg.pop{animation:starpop .5s}
+@media (max-width:620px){#stars{top:84px}}
+
+/* hint hand */
+#hand{position:fixed;left:0;top:0;width:70px;height:70px;font-size:60px;line-height:70px;text-align:center;pointer-events:none;z-index:18;display:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+#hand.on{display:block}
+#hand.tap span{display:inline-block;animation:tap .7s ease-in-out infinite}
+
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+
+@keyframes bob{50%{transform:translateY(-6%)}}
+@keyframes walk{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-4%)}}
+@keyframes hop{0%{transform:none}40%{transform:translateY(-28%) rotate(-6deg)}100%{transform:none}}
+@keyframes dance{0%,100%{transform:rotate(-10deg)}25%{transform:translateY(-18%)}50%{transform:rotate(10deg)}75%{transform:translateY(-18%)}}
+@keyframes lay{0%,100%{transform:none}30%{transform:scale(1.12,.86) translateY(8%)}60%{transform:scale(.94,1.1) translateY(-6%)}}
+@keyframes tap{50%{transform:translate(-6px,14px) scale(.9)}}
+@keyframes starpop{50%{transform:scale(1.6) rotate(20deg)}}
+@keyframes wiggle{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@keyframes hatch{0%{transform:scale(.2)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes puff{to{transform:scale(2.2);opacity:0}}
+.walk{animation:walk .5s ease-in-out infinite}
+.hop{animation:hop .28s ease-out}
+.dance{animation:dance .7s ease-in-out infinite}
+.lay{animation:lay .45s ease-in-out}
+.hatch{animation:hatch .45s ease-out}
+.puff{position:absolute;border-radius:50%;background:rgba(255,255,255,.85);animation:puff .5s ease-out forwards;pointer-events:none}
+
+/* hay & chicks */
+.bale{position:absolute;cursor:pointer}
+.bale .win{position:absolute;left:0;right:0;bottom:45%;overflow:hidden;pointer-events:none}
+.bale .chick{position:absolute;left:50%;bottom:0;transform:translate(-50%,105%);transition:transform .3s cubic-bezier(.3,1.6,.6,1)}
+.bale.up .chick{transform:translate(-50%,0)}
+.bale.got .chick{transform:translate(-50%,-30%) rotate(360deg);transition:transform .45s ease-out}
+.bale .hay{position:absolute;inset:0;z-index:2}
+.bale.wig .hay{animation:wiggle .25s 2}
+@media (prefers-reduced-motion:reduce){.walk,.dance,#bigHen .in{animation:none}}
+</style>
+</head>
+<body class="menu">
+<div id="sun"></div>
+<div class="cloud" style="left:8%;top:22%;width:16vmin"></div>
+<div class="cloud" style="left:62%;top:28%;width:12vmin"></div>
+<div id="ground"></div>
+<div id="stage"></div>
+
+<div id="menu">
+ <div id="bigHen" role="button" aria-label="Chicken"><div class="in"></div></div>
+ <div id="tiles">
+  <button data-g="egg" aria-label="Catch the eggs" style="--c:#ff8c1a;--d:#c46600"></button>
+  <button data-g="race" aria-label="Chicken race" style="--c:#4cc9f0;--d:#2a8fb0"></button>
+  <button data-g="hide" aria-label="Find the chicks" style="--c:#6cc04a;--d:#4a8f2e"></button>
+ </div>
+</div>
+
+<button id="lang" class="ui" aria-label="Voice language"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg><b id="langtxt">EN</b></button>
+<button id="back" class="ui" aria-label="Back to chicken games"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 24 24 8l18 16" fill="none" stroke="#c0392b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 21v19h26V21L24 10z" fill="#e74c3c"/><path d="M19 40V29h10v11" fill="#fff4d6"/><circle cx="24" cy="21" r="3.5" fill="#fff4d6"/></svg></button>
+<div id="stars"></div>
+<div id="hand"><span>👆</span></div>
+<canvas id="fx"></canvas>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const stage=$('#stage');
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+/* ---------- pictures (all drawn here, no images) ---------- */
+function hen(c,o={}){
+ const d=o.dark||'#e0d6c8';
+ return `<svg viewBox="0 0 120 120" aria-hidden="true">
+ <path d="M26 62 8 40l10 22L2 54l18 20z" fill="${d}" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+ <g stroke="#f08a00" stroke-width="5" stroke-linecap="round" fill="none"><path d="M50 92v18m-7 0h12M68 92v18m-6 0h12"/></g>
+ <circle cx="76" cy="20" r="6.5" fill="#e8312f" stroke="#222" stroke-width="2.5"/><circle cx="85" cy="16" r="7" fill="#e8312f" stroke="#222" stroke-width="2.5"/><circle cx="94" cy="21" r="6" fill="#e8312f" stroke="#222" stroke-width="2.5"/>
+ <ellipse cx="56" cy="70" rx="38" ry="29" fill="${c}" stroke="#222" stroke-width="3"/>
+ <circle cx="84" cy="40" r="20" fill="${c}" stroke="#222" stroke-width="3"/>
+ <path d="M62 66c-14-8-30-2-32 8 8 8 26 8 32-8z" fill="${d}" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M101 37l15 6-15 6z" fill="#ffa21a" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+ <ellipse cx="101" cy="54" rx="4" ry="6.5" fill="#e8312f" stroke="#222" stroke-width="2"/>
+ <circle cx="90" cy="35" r="5" fill="#222"/><circle cx="91.6" cy="33.4" r="1.6" fill="#fff"/>
+ <circle cx="87" cy="47" r="4" fill="#ff8fa3" opacity=".7"/>
+ ${o.bow?`<g transform="translate(70 24) rotate(-20)"><path d="M0 0-14-9v18zM0 0l14-9v18z" fill="#ff4fa3" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/><circle r="5" fill="#ff4fa3" stroke="#222" stroke-width="2.5"/></g>`:''}
+ ${o.hat?`<g transform="translate(78 14) rotate(-14)"><path d="M-12 0 0-34 12 0z" fill="#8e6bb0" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/><circle cx="-5" cy="-10" r="2.5" fill="#ffd23f"/><circle cx="3" cy="-20" r="2.5" fill="#4cc9f0"/><circle cx="4" cy="-6" r="2.5" fill="#6cc04a"/><circle cy="-36" r="5" fill="#ff5e5b" stroke="#222" stroke-width="2"/></g>`:''}
+ </svg>`;
+}
+function chick(c='#ffd93b'){
+ return `<svg viewBox="0 0 120 120" aria-hidden="true">
+ <g stroke="#f08a00" stroke-width="5" stroke-linecap="round" fill="none"><path d="M48 98v14m-6 0h12M72 98v14m-6 0h12"/></g>
+ <path d="M58 22q-2-14 8-16M60 24q8-12 18-8" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+ <circle cx="60" cy="62" r="40" fill="${c}" stroke="#222" stroke-width="3"/>
+ <path d="M22 66q-10-2-12 10 10 4 16-2zM98 66q10-2 12 10-10 4-16-2z" fill="${c}" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+ <circle cx="46" cy="54" r="6" fill="#222"/><circle cx="74" cy="54" r="6" fill="#222"/><circle cx="48" cy="52" r="2" fill="#fff"/><circle cx="76" cy="52" r="2" fill="#fff"/>
+ <path d="M52 66h16l-8 10z" fill="#ff8c1a" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
+ <circle cx="36" cy="70" r="5" fill="#ff8fa3" opacity=".75"/><circle cx="84" cy="70" r="5" fill="#ff8fa3" opacity=".75"/>
+ </svg>`;
+}
+const EGG=`<svg viewBox="0 0 60 76" aria-hidden="true"><ellipse cx="30" cy="40" rx="26" ry="33" fill="#fff6e0" stroke="#222" stroke-width="3"/><ellipse cx="20" cy="26" rx="6" ry="9" fill="#fff" opacity=".9"/><circle cx="38" cy="50" r="3" fill="#f2d9a6"/><circle cx="30" cy="58" r="2" fill="#f2d9a6"/></svg>`;
+const SHELL=`<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M30 92q0 22 30 22t30-22l-8-8-8 8-8-8-6 8-8-8-8 8-8-8z" fill="#fff6e0" stroke="#222" stroke-width="3" stroke-linejoin="round"/></svg>`;
+function basket(n){
+ let eggs='';const pos=[[70,40],[100,36],[130,40],[85,26],[115,24],[100,14]];
+ for(let i=0;i<Math.min(n,6);i++)eggs+=`<ellipse cx="${pos[i][0]}" cy="${pos[i][1]}" rx="16" ry="20" fill="#fff6e0" stroke="#222" stroke-width="3"/>`;
+ return `<svg viewBox="0 0 200 120" aria-hidden="true">
+ <path d="M30 52Q100-40 170 52" fill="none" stroke="#8a5a2b" stroke-width="10" stroke-linecap="round"/>
+ ${eggs}
+ <path d="M14 46h172l-18 68H32z" fill="#c98a45" stroke="#222" stroke-width="3.5" stroke-linejoin="round"/>
+ <g stroke="#9c6630" stroke-width="5" stroke-linecap="round"><path d="M24 68h152M30 88h140M60 50l6 60M100 50v60M140 50l-6 60"/></g>
+ <rect x="8" y="40" width="184" height="14" rx="7" fill="#d99a55" stroke="#222" stroke-width="3.5"/>
+ </svg>`;
+}
+const HAY=`<svg viewBox="0 0 200 140" aria-hidden="true">
+ <path d="M18 34q10-18 18 0 8-20 18-2 10-18 18 0 10-20 20 0 10-18 18 0 10-20 18 0 10-18 18 0 10-16 16 4v96H18z" fill="#f3c34a" stroke="#222" stroke-width="3.5" stroke-linejoin="round"/>
+ <rect x="10" y="34" width="180" height="100" rx="18" fill="#f3c34a" stroke="#222" stroke-width="3.5"/>
+ <g stroke="#d89b22" stroke-width="4" stroke-linecap="round"><path d="M30 54h40M90 50h50M150 58h24M26 82h60M104 80h44M40 110h30M90 106h70M160 92h16"/></g>
+ <path d="M10 66h180M10 102h180" stroke="#b0702a" stroke-width="6"/>
+ </svg>`;
+function star(on){return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z" fill="${on?'#ffd23f':'rgba(255,255,255,.55)'}" stroke="${on?'#e09200':'#fff'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`}
+
+/* menu tiles */
+const tileSVG={
+ egg:`<svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(58 6) scale(.72)">${hen('#fff').replace(/<\/?svg[^>]*>/g,'')}</g>
+  <ellipse cx="100" cy="112" rx="12" ry="15" fill="#fff6e0" stroke="#222" stroke-width="3"/>
+  <g transform="translate(40 126) scale(.6)">${basket(2).replace(/<\/?svg[^>]*>/g,'')}</g></svg>`,
+ race:`<svg viewBox="0 0 200 200" aria-hidden="true"><rect x="160" y="40" width="14" height="140" fill="#fff"/><g fill="#222"><rect x="160" y="40" width="7" height="14"/><rect x="167" y="54" width="7" height="14"/><rect x="160" y="68" width="7" height="14"/><rect x="167" y="82" width="7" height="14"/><rect x="160" y="96" width="7" height="14"/><rect x="167" y="110" width="7" height="14"/><rect x="160" y="124" width="7" height="14"/><rect x="167" y="138" width="7" height="14"/><rect x="160" y="152" width="7" height="14"/><rect x="167" y="166" width="7" height="14"/></g>
+  <g transform="translate(14 22) scale(.62)">${hen('#c47a3a',{dark:'#9a5a26'}).replace(/<\/?svg[^>]*>/g,'')}</g>
+  <g transform="translate(60 96) scale(.72)">${hen('#fff',{bow:1}).replace(/<\/?svg[^>]*>/g,'')}</g>
+  <path d="M24 170h40M10 150h30" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/></svg>`,
+ hide:`<svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(52 26) scale(.8)">${chick().replace(/<\/?svg[^>]*>/g,'')}</g>
+  <g transform="translate(20 96) scale(.8)">${HAY.replace(/<\/?svg[^>]*>/g,'')}</g></svg>`
+};
+document.querySelectorAll('#tiles button').forEach(b=>b.innerHTML=tileSVG[b.dataset.g]);
+$('#bigHen .in').innerHTML=hen('#fff',{hat:1});
+
+/* ---------- sound ---------- */
+let ac;
+function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function tone(f,d,type='sine',v=.2,f2=0,del=0){if(!ac)return;try{const t=ac.currentTime+del,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
+function noise(d,v=.15,del=0){if(!ac)return;try{const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;g.gain.value=v;s.connect(g).connect(ac.destination);s.start(ac.currentTime+del)}catch(e){}}
+const SCALE=[523,587,659,784,880,1047,1175,1319];
+const cluck=(p=1)=>{tone(480*p,.06,'square',.07,300*p);tone(640*p,.09,'square',.07,360*p,.08)};
+const peep=()=>{tone(1700,.08,'sine',.16,2500);tone(1800,.1,'sine',.16,2700,.12)};
+const chime=()=>[0,2,4].forEach((n,i)=>tone(SCALE[n+2],.18,'triangle',.18,0,i*.07));
+const crack=()=>{noise(.08,.25);noise(.06,.2,.09)};
+const rustle=()=>noise(.25,.12);
+const fanfare=()=>[0,2,4,7,4,7].forEach((n,i)=>tone(SCALE[n],.25,'triangle',.22,0,i*.12));
+
+/* ---------- voice: English, Russian, Uzbek (Turkish voice if there is no Uzbek one), off ---------- */
+const LANGS=[
+ {k:'EN',l:'en',hi:'Hello!',menu:'Chicken party! Pick a game!',egg:'Catch the eggs!',race:'Tap, tap, tap! Run, chicken, run!',hide:'Find the chicks!',yay:'Yay!',good:'Great job!',win:'You win! Hooray!',wow:'Wow! Amazing!',baby:'A baby chick!',peep:'Peep peep!',again:'Again! Ready, go!'},
+ {k:'RU',l:'ru',hi:'Привет!',menu:'Куриная вечеринка! Выбери игру!',egg:'Лови яйца!',race:'Жми, жми, жми! Беги, курочка, беги!',hide:'Найди цыплят!',yay:'Ура!',good:'Молодец!',win:'Ты победила! Ура!',wow:'Ух ты! Здорово!',baby:'Цыплёнок!',peep:'Пи-пи-пи!',again:'Ещё раз! Внимание, марш!'},
+ {k:'UZ',l:'uz',hi:'Salom!',menu:'Tovuqlar bayrami! O‘yinni tanla!',egg:'Tuxumlarni ushla!',race:'Bos, bos, bos! Yugur, tovuq, yugur!',hide:'Jo‘jalarni top!',yay:'Ura!',good:'Barakalla!',win:'Sen yutding! Ura!',wow:'Voy! Ajoyib!',baby:'Jo‘ja!',peep:'Chip-chip!',again:'Yana bir bor! Boshladik!'},
+ {k:'—',l:null}];
+let lang=0;
+try{const v=localStorage.getItem('chickenLang');lang=v!=null?+v:/^ru/i.test(navigator.language)?1:/^uz/i.test(navigator.language)?2:0}catch(e){}
+if(!LANGS[lang])lang=0;
+let voices=[];
+const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};
+try{loadV();speechSynthesis.onvoiceschanged=loadV}catch(e){}
+const voiceFor=l=>{const v=voices.filter(x=>x.lang&&x.lang.toLowerCase().startsWith(l));return v.find(x=>/female|samantha|karen|tessa|google us|milena|alena|anna/i.test(x.name))||v[0]||null};
+const toTr=t=>t.replace(/[‘’'`ʻ]/g,'').replace(/sh/gi,m=>m[0]==='S'?'Ş':'ş').replace(/ch/gi,m=>m[0]==='C'?'Ç':'ç').replace(/j/g,'c').replace(/J/g,'C').replace(/q/g,'k').replace(/Q/g,'K').replace(/x/g,'h').replace(/X/g,'H');
+function speak(key){
+ const L=LANGS[lang];if(!L.l||!L[key])return;
+ try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(L[key]);
+  let v=voiceFor(L.l),lc=L.l;
+  if(L.l==='uz'&&!v){const t=voiceFor('tr');if(t){v=t;lc='tr';u.text=toTr(L[key])}}
+  if(v){u.voice=v;u.lang=v.lang}else u.lang=lc;
+  u.rate=.85;u.pitch=1.25;setTimeout(()=>s.speak(u),40)}catch(e){}
+}
+function showLang(){$('#langtxt').textContent=LANGS[lang].k;document.documentElement.lang=LANGS[lang].l||'en'}
+showLang();
+$('#lang').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#lang').addEventListener('click',()=>{audio();lang=(lang+1)%LANGS.length;try{localStorage.setItem('chickenLang',lang)}catch(e){}showLang();tone(880,.1,'triangle',.2);speak('hi')});
+
+/* ---------- stars row (pictures, no numbers) ---------- */
+let stars=0;
+function drawStars(pop){let h='';for(let i=0;i<10;i++)h+=star(i<stars);const s=$('#stars');s.innerHTML=h;if(pop&&stars)s.children[stars-1].classList.add('pop')}
+function addStar(){stars++;drawStars(true);tone(SCALE[(stars-1)%8],.15,'triangle',.15,0,.05);if(stars>=10){party();setTimeout(()=>{stars=0;drawStars()},2600);return true}return false}
+
+/* ---------- confetti ---------- */
+const fx=$('#fx'),cx=fx.getContext('2d');let bits=[];
+function sizeFx(){fx.width=innerWidth*devicePixelRatio;fx.height=innerHeight*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+sizeFx();
+const COLS=['#ff5e5b','#ffd23f','#4cc9f0','#6cc04a','#8e6bb0','#ff8c1a','#ff4fa3'];
+function party(){fanfare();speak('wow');for(let i=0;i<140;i++)bits.push({x:innerWidth/2+rnd(-60,60),y:innerHeight*.45,vx:rnd(-9,9),vy:rnd(-16,-5),r:rnd(5,10),a:rnd(0,6),va:rnd(-.3,.3),c:COLS[i%7],life:rnd(2.2,3.4)})}
+function burst(x,y,n=12){for(let i=0;i<n;i++){const a=Math.PI*2*i/n;bits.push({x,y,vx:Math.cos(a)*rnd(3,6),vy:Math.sin(a)*rnd(3,6)-2,r:rnd(5,8),a:0,va:.2,c:'#ffd23f',life:.8,star:1})}}
+function drawFx(dt){cx.clearRect(0,0,innerWidth,innerHeight);bits=bits.filter(b=>(b.life-=dt)>0);for(const b of bits){b.vy+=28*dt;b.x+=b.vx*dt*60;b.y+=b.vy*dt*60;b.a+=b.va;cx.save();cx.translate(b.x,b.y);cx.rotate(b.a);cx.globalAlpha=Math.min(1,b.life*2);cx.fillStyle=b.c;if(b.star){cx.beginPath();for(let i=0;i<10;i++){const r=i%2?b.r*.45:b.r,q=i*Math.PI/5;cx.lineTo(Math.cos(q)*r,Math.sin(q)*r)}cx.fill()}else cx.fillRect(-b.r/2,-b.r/3,b.r,b.r*.66);cx.restore()}}
+
+/* ---------- helpers ---------- */
+function sprite(html,w,h,cls=''){const d=document.createElement('div');d.className='sp '+cls;d.innerHTML=html;d.style.width=w+'px';d.style.height=(h||w)+'px';stage.appendChild(d);return d}
+function size(d,w,h){d.style.width=w+'px';d.style.height=(h||w)+'px'}
+const at=(d,x,y,s='')=>d.style.transform=`translate(${x}px,${y}px)${s}`;
+function restart(d,cls){d.classList.remove(cls);void d.offsetWidth;d.classList.add(cls)}
+function puff(x,y,s){const p=document.createElement('div');p.className='puff';p.style.cssText=`left:${x-s/2}px;top:${y-s/2}px;width:${s}px;height:${s}px`;stage.appendChild(p);setTimeout(()=>p.remove(),550)}
+const hand=$('#hand');
+function hint(x,y,tapping){hand.classList.add('on');hand.classList.toggle('tap',!!tapping);hand.style.transform=`translate(${x-24}px,${y-6}px)`}
+const noHint=()=>hand.classList.remove('on');
+
+/* ================= game 1: catch the eggs ================= */
+const Egg={
+ start(){this.t=0;this.eggs=[];this.chicks=[];this.next=1.6;this.inBasket=0;this.idle=0;
+  this.hen=sprite(`<div class="in walk">${hen('#fff')}</div>`,10);
+  this.bk=sprite(basket(0),10);this.layout();this.bx=this.tx=innerWidth/2;$('#stars').classList.add('on');speak('egg')},
+ layout(){const W=innerWidth,H=innerHeight,m=Math.min(W,H);this.hs=Math.min(m*.26,190);this.bw=Math.min(Math.max(W*.3,160),300);this.bh=this.bw*.6;this.by=H-this.bh-H*.04;this.es=Math.max(44,m*.08);this.hy=Math.max(84,H*.13);size(this.hen,this.hs);size(this.bk,this.bw,this.bh)},
+ down(e){this.tx=e.clientX;this.idle=0;noHint()},
+ move(e){if(e.pointerType==='mouse'||e.buttons){this.tx=e.clientX;this.idle=0;noHint()}},
+ tick(dt){const W=innerWidth,H=innerHeight;this.t+=dt;this.idle+=dt;
+  const amp=W/2-this.hs*.6,hx=W/2+amp*Math.sin(this.t*.45),dir=Math.cos(this.t*.45)>=0?1:-1;
+  this.hx=hx;at(this.hen,hx-this.hs/2,this.hy);this.hen.querySelector('svg').style.transform=dir<0?'scaleX(-1)':'';
+  if((this.next-=dt)<=0&&this.eggs.length<2){this.lay();this.next=rnd(2,2.8)}
+  // basket: follows the finger; when she waits, it slides over to the egg by itself
+  const target=this.eggs[0];
+  if(this.idle>4&&target){this.tx+=(target.x-this.tx)*Math.min(1,dt*1.5);hint(this.bx,this.by+this.bh*.4)}else if(this.idle>4)noHint();
+  this.bx+=(this.tx-this.bx)*Math.min(1,dt*14);this.bx=Math.max(this.bw/2,Math.min(W-this.bw/2,this.bx));at(this.bk,this.bx-this.bw/2,this.by);
+  const eh=this.es*1.27;
+  for(const e of this.eggs){e.y+=H*.2*dt;e.r+=dt*90;at(e.el,e.x-this.es/2,e.y,` rotate(${Math.sin(e.r/30)*12}deg)`);
+   if(e.y+eh>=this.by+this.bh*.25&&e.y+eh<this.by+this.bh*.7&&Math.abs(e.x-this.bx)<this.bw*.55){e.gone=1;this.catch(e)}
+   else if(e.y+eh>=H*.97){e.gone=1;this.hatch(e)}}
+  this.eggs=this.eggs.filter(e=>!e.gone||(e.el.remove(),0));
+  for(const c of this.chicks){c.x+=c.d*W*.12*dt;at(c.el,c.x,c.y);if(c.x<-200||c.x>W+50){c.el.remove();c.gone=1}}
+  this.chicks=this.chicks.filter(c=>!c.gone)},
+ lay(){const h=this.hen.firstChild;restart(h,'lay');setTimeout(()=>h.classList.remove('lay'),500);cluck();const el=sprite(EGG,this.es,this.es*1.27);
+  this.eggs.push({el,x:this.hx,y:this.hy+this.hs*.6,r:0})},
+ catch(e){chime();burst(this.bx,this.by+this.bh*.2);this.inBasket=Math.min(6,this.inBasket+1);this.bk.innerHTML=basket(this.inBasket);
+  const done=addStar();if(done){this.inBasket=0;setTimeout(()=>this.bk&&(this.bk.innerHTML=basket(0)),2600)}else if(stars%3===0)speak(stars%2?'yay':'good')},
+ hatch(e){// a dropped egg is not a mistake: a baby chick pops out and waddles away
+  crack();const s=this.es*1.5,x=e.x-s/2,y=innerHeight*.97-s;const sh=sprite(SHELL,s);at(sh,x,y);setTimeout(()=>sh.remove(),1200);
+  const el=sprite(`<div class="in hatch"><div class="in walk">${chick()}</div></div>`,s);at(el,x,y);setTimeout(()=>peep(),150);
+  const d=e.x<innerWidth/2?-1:1;if(d>0)el.querySelector('svg').style.transform='scaleX(-1)';
+  setTimeout(()=>this.chicks.push({el,x,y,d}),700);if(Math.random()<.4)speak('baby')},
+ resize(){this.layout()},
+ stop(){$('#stars').classList.remove('on')}
+};
+
+/* ================= game 2: chicken race (tap anywhere) ================= */
+const Race={
+ start(){this.line=sprite('',10);this.me=sprite(`<div class="in">${hen('#fff',{bow:1})}</div>`,10);this.bud=sprite(`<div class="in">${hen('#c47a3a',{dark:'#9a5a26'})}</div>`,10);
+  this.reset();document.body.classList.add('race');this.layout();speak('race')},
+ reset(){this.p=this.pt=0;this.b=0;this.go=false;this.done=false;this.idle=0;this.me.firstChild.className='in';this.bud.firstChild.className='in'},
+ layout(){const W=innerWidth,H=innerHeight;this.cs=Math.min(W*.19,H*.25,170);this.x0=W*.04;this.fx=W*.86;this.x1=this.fx-this.cs*.75;
+  this.yb=H*.68-this.cs;this.ym=H*.95-this.cs;size(this.me,this.cs);size(this.bud,this.cs*.9);
+  const lw=Math.max(20,W*.025);size(this.line,lw,H*.5);at(this.line,this.fx,H*.47);
+  let sq='';for(let i=0;i<30;i++)sq+=`<rect x="${i%2?10:0}" y="${i*10}" width="10" height="10" fill="#222"/>`;
+  this.line.innerHTML=`<svg viewBox="0 0 20 300" preserveAspectRatio="none"><rect width="20" height="300" fill="#fff"/>${sq}</svg>`},
+ down(e){if(this.done)return;this.idle=0;noHint();if(!this.go){this.go=true}
+  this.pt=Math.min(1,this.pt+.05);restart(this.me.firstChild,'hop');cluck(1+this.pt*.5);
+  const x=this.x0+(this.x1-this.x0)*this.p;puff(x+this.cs*.2,this.ym+this.cs*.92,this.cs*.25)},
+ tick(dt){this.idle+=dt;this.p+=(this.pt-this.p)*Math.min(1,dt*9);
+  if(this.go&&!this.done){this.b=Math.max(this.b,Math.min(this.b+.03*dt,this.p-.08));this.bud.firstChild.className=this.b<this.p-.081?'in':'in walk'}
+  if(this.done)this.b=Math.min(1,this.b+.25*dt);
+  at(this.me,this.x0+(this.x1-this.x0)*this.p,this.ym);at(this.bud,this.x0+(this.x1-this.x0)*this.b,this.yb);
+  if(!this.done&&this.p>.985){this.done=true;noHint();party();setTimeout(()=>speak('win'),1500);this.me.firstChild.className='in dance';setTimeout(()=>this.bud.firstChild.className='in dance',900);
+   setTimeout(()=>{if(cur===Race){this.reset();speak('again')}},5500)}
+  if(!this.done&&this.idle>3)hint(this.x0+(this.x1-this.x0)*this.p+this.cs*.5,this.ym+this.cs*.4,1)},
+ resize(){this.layout()},
+ stop(){document.body.classList.remove('race')}
+};
+
+/* ================= game 3: find the chicks in the hay ================= */
+const Hide={
+ start(){this.bales=[];this.spawn=1;this.idle=0;this.last=-1;
+  const cols=['#ffd93b','#ffd93b','#fff3a0','#ffd93b','#ffe066','#ffd93b'];
+  for(let i=0;i<6;i++){const d=document.createElement('div');d.className='bale';d.innerHTML=`<div class="win"><div class="chick">${chick(cols[i])}</div></div><div class="hay">${HAY}</div>`;
+   stage.appendChild(d);const b={el:d,state:'down',t:0};d.addEventListener('pointerdown',e=>{e.stopPropagation();this.hit(b)});this.bales.push(b)}
+  this.layout();document.body.classList.add('hay');$('#stars').classList.add('on');speak('hide')},
+ layout(){const W=innerWidth,H=innerHeight,cols=W>=H?3:2,rows=6/cols,top=Math.max(110,H*.18),cw=W/cols,ch=(H*.97-top)/rows;
+  const bw=Math.min(cw*.8,ch/1.2,300),bh=bw*.7;
+  this.bales.forEach((b,i)=>{const c=i%cols,r=i/cols|0,s=b.el.style;s.width=bw+'px';s.height=bh+'px';s.left=(c*cw+(cw-bw)/2)+'px';s.top=(top+r*ch+ch-bh)+'px';
+   const w=b.el.firstChild;w.style.height=bw*.68+'px';const k=w.firstChild;k.style.width=k.style.height=bw*.62+'px'})},
+ hit(b){audio();this.idle=0;noHint();
+  if(b.state==='up'){b.state='got';b.t=.9;b.el.classList.add('got');peep();const r=b.el.getBoundingClientRect();burst(r.left+r.width/2,r.top);
+   if(!addStar()&&stars%3===0)speak(stars%2?'peep':'good')}
+  else if(b.state==='down'){restart(b.el,'wig');rustle()}},
+ tick(dt){this.idle+=dt;
+  for(const b of this.bales){if(b.state!=='down'&&(b.t-=dt)<=0){b.state='down';b.el.classList.remove('up','got')}}
+  const up=this.bales.filter(b=>b.state==='up');
+  if((this.spawn-=dt)<=0&&up.length<2){const free=this.bales.map((b,i)=>i).filter(i=>this.bales[i].state==='down'&&i!==this.last);
+   const i=free[Math.random()*free.length|0];if(i!=null){const b=this.bales[i];b.state='up';b.t=rnd(3,4);b.el.classList.add('up');this.last=i;tone(1500,.06,'sine',.08,2200)}
+   this.spawn=rnd(1.2,2)}
+  if(this.idle>4&&up[0]){const r=up[0].el.getBoundingClientRect();hint(r.left+r.width/2,r.top-r.width*.2,1)}else if(this.idle>4)noHint()},
+ resize(){this.layout()},
+ stop(){$('#stars').classList.remove('on');document.body.classList.remove('hay')}
+};
+
+/* ---------- scenes ---------- */
+const GAMES={egg:Egg,race:Race,hide:Hide};
+let cur=null;
+function open(name){audio();if(cur&&cur.stop)cur.stop();stage.innerHTML='';noHint();stars=0;drawStars();
+ cur=GAMES[name]||null;document.body.classList.toggle('menu',!cur);if(cur)cur.start()}
+document.querySelectorAll('#tiles button').forEach(b=>b.addEventListener('click',()=>{tone(420,.12,'sine',.3,980);open(b.dataset.g)}));
+$('#back').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#back').addEventListener('click',()=>{tone(660,.1,'triangle',.2,440);open(null);speak('menu')});
+$('#bigHen').addEventListener('click',()=>{audio();cluck();speak('menu')});
+let greeted=false;
+addEventListener('pointerdown',e=>{audio();if(!greeted){greeted=true;if(!cur&&!e.target.closest('button,#bigHen'))speak('menu')}if(cur&&cur.down)cur.down(e)});
+addEventListener('pointermove',e=>{if(cur&&cur.move)cur.move(e)});
+addEventListener('resize',()=>{sizeFx();if(cur&&cur.resize)cur.resize()});
+
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(cur)cur.tick(dt);if(bits.length||fx._dirty){drawFx(dt);fx._dirty=bits.length>0}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+<script>/* GitHub Pages site: always play inside the main page, which has the home and full-screen buttons */
+if(window.top===window.self){var n=location.pathname.replace(/\/(index\.html)?$/,'').split('/').pop();location.replace('../#'+n)}</script>
+</body>
+</html>
