@@ -32,10 +32,17 @@ svg{display:block}
 
 /* play */
 #play{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);gap:12px;align-items:center}
-#tools{display:flex;flex-direction:column;gap:12px}
+#tools{display:flex;flex-direction:column;gap:12px;align-items:center}
 .tb{width:72px;height:72px;border-radius:24px;background:var(--btn);color:var(--btnink);display:grid;place-items:center;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .12s}
 .tb:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
 .tb svg{width:42px;height:42px}
+#example{width:min(150px,24vh);aspect-ratio:1;padding:6px;border-radius:22px;background:var(--card);box-shadow:0 6px 0 rgba(0,0,0,.18),0 0 0 5px #22c55e;order:-1}
+#example svg{width:100%;height:100%;border-radius:16px}
+#example.look{animation:bounce .5s}
+.flash{animation:flash .45s 4}
+@keyframes flash{50%{opacity:.15}}
+.pc.hint{animation:hint .5s 4}
+@keyframes hint{50%{transform:scale(1.3);box-shadow:0 0 0 8px #fff,0 0 0 13px #22c55e}}
 #stage{position:relative;height:100%;display:grid;place-items:center}
 #paper{position:relative;background:var(--card);border-radius:32px;padding:10px;box-shadow:0 10px 0 rgba(0,0,0,.18);width:min(100%,calc(100dvh - 40px));aspect-ratio:1}
 #paper svg{width:100%;height:100%;border-radius:24px;overflow:hidden}
@@ -54,7 +61,8 @@ svg{display:block}
 @media (orientation:portrait){
   #play{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
   #tools{flex-direction:row;justify-content:space-between}
-  #paper{width:min(100%,calc(100dvh - 330px))}
+  #example{width:110px;order:0}
+  #paper{width:min(100%,calc(100dvh - 370px))}
   #palette{grid-template-columns:repeat(5,auto);justify-content:center;gap:10px}
   .pc{width:min(16vw,88px);height:min(16vw,88px)}
 }
@@ -86,6 +94,7 @@ svg{display:block}
 <section id="play" class="view" aria-label="Coloring">
   <div id="tools">
     <button class="tb" id="bhome" aria-label="All pictures"><svg viewBox="0 0 24 24" fill="#f97316"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg></button>
+    <button id="example" aria-label="Example: color it like this"></button>
     <button class="tb" id="bundo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="#3b82f6"><path d="M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A7.9 7.9 0 0 1 20.1 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z"/></svg></button>
     <button class="tb" id="bclear" aria-label="Start this picture again"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1.5 12h-11z" fill="#a855f7"/><path d="M8 9c0-3 1.5-5 4-5s4 2 4 5" fill="none" stroke="#a855f7" stroke-width="2.4"/><circle cx="9" cy="2.8" r="1.6" fill="#60a5fa"/><circle cx="15.5" cy="2" r="1.2" fill="#60a5fa"/></svg></button>
   </div>
@@ -434,27 +443,35 @@ const PICS=[
   o:'<circle cx="165" cy="172" r="11" fill="#2b2233"/><circle cx="235" cy="172" r="11" fill="#2b2233"/><path d="M165 225q35 30 70 0" fill="none" '+ST+'/>'}
 ];
 
+// Example colors for each picture: one letter per region, in drawing order.
+// r red, o orange, y yellow, g green, b blue, p purple, k pink, n brown, d black, w white
+const TPL={"cat": "bnrooooo", "house": "bywgnrynbb", "fish": "bygwwooow", "flower": "bgggkkkkkyn", "car": "bydrrbbydd", "fly": "bgppkkyydd", "dog": "bygnnnddw", "bird": "bynrryoor", "turtle": "bggggnyyyy", "snail": "bgyyoyn", "pig": "bkkkrrr", "owl": "dynnnoooyyon", "bug": "bgdrdddd", "frog": "bbggyggg", "ele": "bgpppppk", "rocket": "doorrwrb", "boat": "bybwwrn", "train": "bwndrgrydddd", "plane": "bwwrrwbr", "balloons": "bgryp", "icecream": "bokry", "apple": "yngr", "cupcake": "ywbkr", "tree": "bygngrrrr", "rainbow": "bygroyww", "snowman": "bwwwwrddo", "umbrella": "bbryry", "night": "dgyyyyy", "bunny": "bgwwkkwwog", "mush": "bgyrwwwn", "sunny": "boykkg"};
+const LET='roygbpkndw';
+PICS.forEach(p=>{const t=TPL[p.id];if(!t||t.length!==p.r.length)console.warn('template',p.id);p.t={};p.r.forEach(([id],i)=>p.t[id]=LET.indexOf(t[i]))});
+const want=(p,id)=>COLORS[p.t[id]].c;
+const ok=(p,id)=>p.t[id]===9||S.fills[p.id]?.[id]===want(p,id);
+const tplFills=p=>Object.fromEntries(p.r.map(([id])=>[id,want(p,id)]));
 const $=i=>document.getElementById(i);
 let S={pic:null,fills:{},lang:null,color:0};
 let undo=[];
 
 function load(d){
-  try{const ls=JSON.parse(localStorage.getItem('colorpic')||'null');if(ls&&!d.fills)d=ls}catch(e){}
+  try{const ls=JSON.parse(localStorage.getItem('colorpic2')||'null');if(ls&&!d.fills)d=ls}catch(e){}
   S.fills=d.fills||{};S.color=d.color|0;
   S.lang=d.lang!=null?d.lang:(/^ru/i.test(navigator.language)?1:/^uz/i.test(navigator.language)?2:0);
   S.pic=d.pic??null;
 }
 function save(){
-  try{localStorage.setItem('colorpic',JSON.stringify(S))}catch(e){}
+  try{localStorage.setItem('colorpic2',JSON.stringify(S))}catch(e){}
 }
 window.claude?.hot?.snapshot?.(()=>S);
 
-function svgFor(p,fills,big){
+function svgFor(p,fills,big,ex){
   fills=fills||{};
   const regs=p.r.map(([id,m])=>m.replace(/^<(\w+)/,`<$1 class="r" data-id="${id}" fill="${fills[id]||'#fff'}" ${ST}`)).join('');
-  return `<svg viewBox="0 0 400 400" ${big?'id="pic"':''} aria-hidden="true"><g>${regs}</g><g class="o">${p.o}</g><g class="o" id="fx"></g></svg>`;
+  return `<svg viewBox="0 0 400 400" ${big?'id="pic"':ex?'id="expic"':''} aria-hidden="true"><g>${regs}</g><g class="o">${p.o}</g><g class="o" id="fx"></g></svg>`;
 }
-const isDone=p=>p.r.every(([id])=>S.fills[p.id]?.[id]);
+const isDone=p=>p.r.every(([id])=>ok(p,id));
 
 // ---------- sound ----------
 let AC;
@@ -500,7 +517,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function showHome(){
   S.pic=null;save();
   $('play').classList.remove('on');$('home').classList.add('on');
-  $('grid').innerHTML=PICS.map((p,i)=>`<button class="thumb" data-i="${i}" aria-label="${p.n[0].slice(0,-1)}">${svgFor(p,S.fills[p.id])}${isDone(p)?'<svg class="star" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="#facc15" stroke="#2b2233" stroke-width="1.5" stroke-linejoin="round"/></svg>':''}</button>`).join('');
+  $('grid').innerHTML=PICS.map((p,i)=>`<button class="thumb" data-i="${i}" aria-label="${p.n[0].slice(0,-1)}">${svgFor(p,Object.keys(S.fills[p.id]||{}).length?S.fills[p.id]:tplFills(p))}${isDone(p)?'<svg class="star" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="#facc15" stroke="#2b2233" stroke-width="1.5" stroke-linejoin="round"/></svg>':''}</button>`).join('');
   $('langtxt').textContent=LANGS[S.lang].k;
 }
 function showPic(i,speak){
@@ -508,6 +525,7 @@ function showPic(i,speak){
   const p=PICS[i];
   $('home').classList.remove('on');$('play').classList.add('on');
   $('paper').innerHTML=svgFor(p,S.fills[p.id],true);
+  $('example').innerHTML=svgFor(p,tplFills(p),false,true);
   $('next').classList.toggle('on',isDone(p));
   drawPalette();
   if(speak)say(p.n[S.lang]||'');
@@ -544,6 +562,14 @@ function celebrate(){
   setTimeout(()=>$('next').classList.add('on'),1200);
 }
 
+function hint(p,id){
+  // gentle: soft boing, point at the right colour and at that part of the example
+  tone(330,0,.18,'sine',.2,260);tone(392,.16,.22,'sine',.18);
+  const k=p.t[id];say(COLORS[k].n[S.lang]||'');
+  const b=$('palette').children[k];b.classList.remove('hint');void b.offsetWidth;b.classList.add('hint');
+  const e=$('example');e.classList.remove('look');void e.offsetWidth;e.classList.add('look');
+  const r=document.querySelector('#expic [data-id="'+id+'"]');if(r){r.classList.remove('flash');void r.getBBox();r.classList.add('flash')}
+}
 // ---------- input ----------
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.thumb');if(b){pop();showPic(+b.dataset.i,true)}});
 $('palette').addEventListener('click',e=>{
@@ -556,6 +582,7 @@ $('paper').addEventListener('pointerdown',e=>{
   const r=e.target.closest('.r');if(!r)return;
   e.preventDefault();
   const p=PICS[S.pic],id=r.dataset.id,col=COLORS[S.color].c;
+  if(col!==want(p,id)){hint(p,id);return}
   const f=S.fills[p.id]=S.fills[p.id]||{};
   const was=isDone(p);
   undo.push([id,f[id]]);if(undo.length>60)undo.shift();
@@ -577,6 +604,7 @@ $('bclear').addEventListener('click',()=>{
   S.fills[p.id]={};save();showPicKeepUndo();
   tone(900,0,.4,'sine',.2,200);
 });
+$('example').addEventListener('click',()=>{const e=$('example');e.classList.remove('look');void e.offsetWidth;e.classList.add('look');pop();say(PICS[S.pic].n[S.lang]||'')});
 $('bhome').addEventListener('click',()=>{pop();showHome()});
 $('next').addEventListener('click',()=>{pop();showPic((S.pic+1)%PICS.length,true)});
 $('lang').addEventListener('click',()=>{
